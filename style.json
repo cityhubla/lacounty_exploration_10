@@ -1,0 +1,334 @@
+{
+    "version": 8,
+    "name": "Underground",
+    "center": [-118.05474963169695, 33.993674351991785],
+    "zoom": 11.399664360967666,
+    "bearing": -9.947993920987756,
+    "pitch": 47.999999999999986,
+    "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    "sources": {
+        "openfreemap": {
+            "type": "vector",
+            "url": "https://tiles.openfreemap.org/planet",
+            "attribution": "&copy; <a href='https://openfreemap.org'>OpenFreeMap</a> &copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors"
+        },
+        "gravitymain": {
+            "type": "geojson",
+            "data": { "type": "FeatureCollection", "features": [] }
+        },
+        "openchannel": {
+            "type": "geojson",
+            "data": { "type": "FeatureCollection", "features": [] }
+        },
+        "mapterhorn-terrain": {
+            "type": "raster-dem",
+            "url": "https://tiles.mapterhorn.com/tilejson.json",
+            "encoding": "terrarium",
+            "tileSize": 512,
+            "attribution": "&copy; <a href='https://mapterhorn.com/attribution'>Mapterhorn</a>"
+        }
+    },
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "paint": {"background-color": "hsl(0, 0%, 13%)"}
+        },
+        {
+            "id": "terrain-hillshade",
+            "type": "hillshade",
+            "source": "mapterhorn-terrain",
+            "layout": {"visibility": "visible"},
+            "paint": {
+                "hillshade-illumination-direction": 335,
+                "hillshade-shadow-color": "hsl(0, 0%, 0%)",
+                "hillshade-highlight-color": "hsl(0, 0%, 100%)",
+                "hillshade-exaggeration": 0.4
+            }
+        },
+        {
+            "id": "water",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "water",
+            "layout": {"visibility": "visible"},
+            "paint": {"fill-color": "#2b8cbe"}
+        },
+        {
+            "id": "hillshade_med copy 1",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {"fill-color": "hsl(0, 0%, 38%)"}
+        },
+        {
+            "id": "hillshade Faint",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {"fill-color": "hsl(0, 0%, 50%)"}
+        },
+        {
+            "id": "hillshade_med",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {"fill-color": "hsl(0, 0%, 39%)"}
+        },
+        {
+            "id": "hillshade_med copy",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {"fill-color": "hsl(0, 0%, 100%)"}
+        },
+        {
+            "id": "contour",
+            "type": "line",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {
+                "line-width": 0.25,
+                "line-color": "hsl(0, 0%, 100%)",
+                "line-opacity": 0.5
+            }
+        },
+        {
+            "id": "contour 50-75",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {
+                "fill-color": "hsl(0, 0%, 100%)",
+                "fill-opacity": 0.05,
+                "fill-antialias": false
+            }
+        },
+        {
+            "id": "contour 75-100",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {
+                "fill-color": "hsl(0, 0%, 100%)",
+                "fill-opacity": 0.05,
+                "fill-antialias": false
+            }
+        },
+        {
+            "id": "contour 100-200",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {
+                "fill-color": "hsl(0, 0%, 100%)",
+                "fill-opacity": 0.05,
+                "fill-antialias": false
+            }
+        },
+        {
+            "id": "contour 200-300",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {
+                "fill-color": "hsl(0, 0%, 100%)",
+                "fill-opacity": 0.05,
+                "fill-antialias": false
+            }
+        },
+        {
+            "id": "contour 300",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {
+                "fill-color": "hsl(0, 0%, 100%)",
+                "fill-opacity": 0.05,
+                "fill-antialias": false
+            }
+        },
+        {
+            "id": "contour 400",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {
+                "fill-color": "hsl(0, 0%, 100%)",
+                "fill-opacity": 0.05,
+                "fill-antialias": false
+            }
+        },
+        {
+            "id": "contour 500",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {
+                "fill-color": "hsl(0, 0%, 100%)",
+                "fill-opacity": 0.05,
+                "fill-antialias": false
+            }
+        },
+        {
+            "id": "contour 1000",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {
+                "fill-color": "hsl(0, 0%, 100%)",
+                "fill-opacity": 0.05,
+                "fill-antialias": false
+            }
+        },
+        {
+            "id": "contour 2000",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {
+                "fill-color": "hsl(0, 0%, 100%)",
+                "fill-opacity": 0.05,
+                "fill-antialias": false
+            }
+        },
+        {
+            "id": "contour 3000",
+            "type": "fill",
+            "source": "openfreemap",
+            "source-layer": "landcover",
+            "layout": {"visibility": "none"},
+            "paint": {
+                "fill-color": "hsl(0, 0%, 100%)",
+                "fill-opacity": 0.05,
+                "fill-antialias": false
+            }
+        },
+        {
+            "id": "GravityMain 100",
+            "type": "line",
+            "source": "gravitymain",
+
+            "filter": [">=", "DIAMETER_HEIGHT", 99],
+            "layout": {"visibility": "visible"},
+            "paint": {
+                "line-width": {"base": 1, "stops": [[9, 2], [12, 4]]},
+                "line-color": "#7bccc4"
+            }
+        },
+        {
+            "id": "GravityMain 50-100",
+            "type": "line",
+            "source": "gravitymain",
+
+            "filter": [
+                "all",
+                ["<", "DIAMETER_HEIGHT", 99],
+                [">=", "DIAMETER_HEIGHT", 49]
+            ],
+            "layout": {"visibility": "visible"},
+            "paint": {
+                "line-width": {"base": 1, "stops": [[11, 1], [14, 4]]},
+                "line-color": "#bae4bc"
+            }
+        },
+        {
+            "id": "GravityMain 0-50",
+            "type": "line",
+            "source": "gravitymain",
+
+            "filter": ["<", "DIAMETER_HEIGHT", 50],
+            "layout": {"visibility": "visible"},
+            "paint": {
+                "line-width": {"base": 1, "stops": [[11, 0.25], [14, 1]]},
+                "line-color": "#f0f9e8"
+            }
+        },
+        {
+            "id": "GravityMain NODATA",
+            "type": "line",
+            "source": "gravitymain",
+
+            "filter": ["!has", "DIAMETER_HEIGHT"],
+            "layout": {"visibility": "visible"},
+            "paint": {
+                "line-width": {"base": 1, "stops": [[11, 2], [14, 4]]},
+                "line-color": "hsl(0, 44%, 61%)"
+            }
+        },
+        {
+            "id": "OpenChannel-100",
+            "type": "line",
+            "source": "openchannel",
+            "layout": {"visibility": "visible"},
+            "paint": {
+                "line-color": "#2b8cbe",
+                "line-width": {"base": 1, "stops": [[9, 2], [12, 8]]}
+            }
+        },
+        {
+            "id": "OpenChannel copy",
+            "type": "line",
+            "source": "openchannel",
+            "minzoom": 5,
+            "layout": {"visibility": "visible"},
+            "paint": {
+                "line-color": "#2b8cbe",
+                "line-width": {"base": 1, "stops": [[9, 2], [12, 8]]}
+            }
+        },
+        {
+            "id": "road",
+            "type": "line",
+            "source": "openfreemap",
+            "source-layer": "transportation",
+            "filter": ["!=", "class", "ferry"],
+            "layout": {"visibility": "visible"},
+            "paint": {
+                "line-color": "hsl(0, 0%, 100%)",
+                "line-offset": 0,
+                "line-width": 1,
+                "line-translate": [0, 0],
+                "line-blur": 10,
+                "line-gap-width": {"base": 1, "stops": [[9, 1], [16, 10]]},
+                "line-opacity": 0.25
+            }
+        },
+        {
+            "id": "building",
+            "type": "fill-extrusion",
+            "source": "openfreemap",
+            "source-layer": "building",
+            "minzoom": 15,
+            "layout": {"visibility": "visible"},
+            "paint": {
+                "fill-extrusion-height": 20,
+                "fill-extrusion-base": 20,
+                "fill-extrusion-color": "hsl(0, 0%, 100%)",
+                "fill-extrusion-opacity": 0.25
+            }
+        },
+        {
+            "id": "building copy",
+            "type": "line",
+            "source": "openfreemap",
+            "source-layer": "building",
+            "layout": {"visibility": "none"},
+            "paint": {}
+        }
+    ]
+}

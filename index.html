@@ -11,11 +11,10 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bulma@0.9.3/css/bulma.min.css"
     />
-    <script src="https://api.tiles.mapbox.com/mapbox-gl-js/v0.38.0/mapbox-gl.js"></script>
-    <link
-      href="https://api.tiles.mapbox.com/mapbox-gl-js/v0.38.0/mapbox-gl.css"
-      rel="stylesheet"
-    />
+    <script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
+    <link href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css" rel="stylesheet" />
+    <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+    <script src="https://unpkg.com/flatgeobuf@3/dist/flatgeobuf-geojson.min.js"></script>
     <link
       href="https://fonts.googleapis.com/css?family=Roboto+Mono:400,700|Roboto+Condensed"
       rel="stylesheet"
@@ -111,17 +110,126 @@
       </p>
     </div>
     <script>
-      mapboxgl.accessToken =
-        "pk.eyJ1IjoiY3J1emluNzN2dyIsImEiOiJjajJ3djc3ZHAwMHh1MzhxcGY2cmtmMjF5In0.wuIHWedRimzqE_NjYh3x0g";
-      var map = new mapboxgl.Map({
-        container: "map", // container id
-        style: "mapbox://styles/cruzin73vw/cj5bx80v702tt2ro2bvashd7b", //stylesheet location
-        center: [-118.2998, 33.7399], // starting position
+      const OUTLET = [-118.19503, 33.75853];
+      const DRAIN_LAYERS = [
+        "GravityMain 100",
+        "GravityMain 50-100",
+        "GravityMain 0-50",
+        "GravityMain NODATA",
+        "OpenChannel-100",
+        "OpenChannel copy",
+      ];
+
+      let animationId = null;
+
+      const map = new maplibregl.Map({
+        container: "map",
+        style: "./style.json",
+        center: [-118.2998, 33.7399],
         pitch: 30,
-        zoom: 12, // starting zoom
+        zoom: 12,
         minZoom: 9,
         hash: true,
         logoPosition: "top-right",
+      });
+
+      // --- FGB loading ---
+
+      async function loadFGB(url, sourceName) {
+        const features = [];
+        try {
+          const response = await fetch(url);
+          for await (const feature of flatgeobuf.deserialize(response.body)) {
+            features.push(feature);
+          }
+        } catch (err) {
+          console.error("FGB load error", url, err);
+        }
+        map.getSource(sourceName).setData({ type: "FeatureCollection", features });
+      }
+
+      // --- Animation ---
+
+      function onDrainClick(e) {
+        if (!e.features || !e.features.length) return;
+
+        const geom = e.features[0].geometry;
+        const coords =
+          geom.type === "LineString"
+            ? geom.coordinates
+            : geom.coordinates[0];
+        if (!coords || coords.length < 2) return;
+
+        const line = turf.lineString(coords);
+        const clickPt = turf.point([e.lngLat.lng, e.lngLat.lat]);
+        const nearest = turf.nearestPointOnLine(line, clickPt);
+
+        const outlet = turf.point(OUTLET);
+        const distFromStart = turf.distance(turf.point(coords[0]), outlet);
+        const distFromEnd = turf.distance(turf.point(coords[coords.length - 1]), outlet);
+
+        const oriented =
+          distFromEnd < distFromStart
+            ? line
+            : turf.lineString([...coords].reverse());
+
+        const downstreamEnd =
+          oriented.geometry.coordinates[oriented.geometry.coordinates.length - 1];
+        const sliced = turf.lineSlice(nearest, turf.point(downstreamEnd), oriented);
+
+        const fullPath = turf.lineString([
+          ...sliced.geometry.coordinates,
+          OUTLET,
+        ]);
+
+        animatePath(fullPath);
+      }
+
+      function animatePath(line) {
+        if (animationId) cancelAnimationFrame(animationId);
+
+        const totalLength = turf.length(line, { units: "kilometers" });
+        const duration = 2500;
+        const startTime = performance.now();
+
+        function step(now) {
+          const progress = Math.min((now - startTime) / duration, 1);
+          const pt = turf.along(line, progress * totalLength, { units: "kilometers" });
+          map.getSource("flow-point").setData({ type: "FeatureCollection", features: [pt] });
+          if (progress < 1) animationId = requestAnimationFrame(step);
+        }
+
+        animationId = requestAnimationFrame(step);
+      }
+
+      // --- Setup on load ---
+
+      map.on("load", () => {
+        map.addSource("flow-point", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
+        map.addLayer({
+          id: "flow-point",
+          type: "circle",
+          source: "flow-point",
+          paint: {
+            "circle-radius": 7,
+            "circle-color": "#2b8cbe",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 2,
+            "circle-stroke-color": "#ffffff",
+          },
+        });
+
+        DRAIN_LAYERS.forEach((layer) => {
+          map.on("click", layer, onDrainClick);
+          map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
+          map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });
+        });
+
+        loadFGB("./data/gravitymain-all.fgb", "gravitymain");
+        loadFGB("./data/openchannel.fgb", "openchannel");
       });
     </script>
   </body>
