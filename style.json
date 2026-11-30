@@ -26,6 +26,11 @@
             "encoding": "terrarium",
             "tileSize": 512,
             "attribution": "&copy; <a href='https://mapterhorn.com/attribution'>Mapterhorn</a>"
+        },
+        "watershed": {
+            "type": "geojson",
+            "data": { "type": "FeatureCollection", "features": [] },
+            "generateId": true
         }
     },
     "layers": [
@@ -44,6 +49,15 @@
                 "hillshade-shadow-color": "hsl(0, 0%, 0%)",
                 "hillshade-highlight-color": "hsl(0, 0%, 100%)",
                 "hillshade-exaggeration": 0.4
+            }
+        },
+        {
+            "id": "watershed-hover",
+            "type": "fill",
+            "source": "watershed",
+            "paint": {
+                "fill-color": "#000",
+                "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.6, 0]
             }
         },
         {
@@ -222,7 +236,7 @@
             "id": "GravityMain 100",
             "type": "line",
             "source": "gravitymain",
-
+            "minzoom": 11,
             "filter": [">=", "DIAMETER_HEIGHT", 99],
             "layout": {"visibility": "visible"},
             "paint": {
@@ -234,7 +248,7 @@
             "id": "GravityMain 50-100",
             "type": "line",
             "source": "gravitymain",
-
+            "minzoom": 12,
             "filter": [
                 "all",
                 ["<", "DIAMETER_HEIGHT", 99],
@@ -250,7 +264,7 @@
             "id": "GravityMain 0-50",
             "type": "line",
             "source": "gravitymain",
-
+            "minzoom": 13,
             "filter": ["<", "DIAMETER_HEIGHT", 50],
             "layout": {"visibility": "visible"},
             "paint": {

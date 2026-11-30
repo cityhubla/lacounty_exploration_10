@@ -1,0 +1,88 @@
+<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>
+<qgis version="3.40.4-Bratislava">
+  <identifier>CatchBasin</identifier>
+  <parentidentifier></parentidentifier>
+  <language>ENG</language>
+  <type>dataset</type>
+  <title>Catch Basin</title>
+  <abstract>Data type: point data
+A catch basin is digitized from paper or scanned imagery.
+Subtypes:
+Side Opening: A catch basin with a standard, vertical curb opening.
+Grated: A catch basin with a grate-covered opening located in the plane of the gutter or pavement.
+Combination: A catch basin with both side and grated openings.
+Inlet: A flared-type catch basin typically made of corrugated steel pipe (CSP).
+Cover: A lid for the access hole to a catch basin, typically made of cast iron.
+Insert: A manufactured frame incorporating filter or fabric and placed in a curb opening to remove trash, and sediments from catch basins. 
+Cover &amp; Insert: A combined cover and insert device. 
+Attributes: Most of the feature classes in this storm drain geometric network share the same GIS table schema. Only the most critical attributes per operations of the Los Angeles County Flood Control District are listed below:
+Attribute
+Description
+ASBDATE
+The date the design plans were approved "as-built" or accepted as "final records".
+CROSS_SECTION_SHAPE
+The cross-sectional shape of the pipe or channel. Examples include round, square, trapezoidal, arch, etc.
+DIAMETER_HEIGHT
+The diameter of a round pipe or the height of an underground box or open channel.
+DWGNO
+Drain Plan Drawing Number per LACFCD Nomenclature
+EQNUM
+Asset No. assigned by the Department of Public Works (in Maximo Database).
+MAINTAINED_BY
+Identifies, to the best of LAFCD's knowledge, the agency responsible for maintaining the structure.
+MOD_DATE
+Date the GIS features were last modified.
+NAME
+Name of the individual drainage infrastructure.
+OWNER
+Agency that owns the drainage infrastructure in question.
+Q_DESIGN
+The peak storm water runoff used for the design of the drainage infrastructure.
+SOFT_BOTTOM
+For open channels, indicates whether the channel invert is in its natural state (not lined).
+SUBTYPE
+Most feature classes in this drainage geometric nature contain multiple subtypes.
+UPDATED_BY
+The person who last updated the GIS feature.
+WIDTH
+Width of a channel in feet.
+
+This Storm Drain Dataset is a work in progress, and all users of this data are STRONGLY ENCOURAGED to obtain the most current copy, available for download at the
+egis LA County HUB
+Terms of Use
+This data is derived from the County Cadastral Landbase and features are typically added to this dataset per recorded 'as-built' drawings. Accurate facility locations on the ground must be determined by qualified field personnel. If any errors are found, or if there are general questions, please contact the individuals listed in the Credits.
+This product is for information purposes and should not be used for legal, engineering, or survey purposes. County assumes no liability for any errors or omissions.
+
+
+Catch basins collects rainwater from streets and serves as an entry point to the storm drain system.</abstract>
+  <keywords vocabulary="Search keys">
+    <keyword>Los Angeles County Public Works</keyword>
+    <keyword>Survey Mapping &amp; Property Management Division</keyword>
+    <keyword>Mapping &amp; GIS Services Section</keyword>
+    <keyword>Storm Drains</keyword>
+    <keyword>Catch Basins</keyword>
+  </keywords>
+  <links/>
+  <dates/>
+  <fees></fees>
+  <constraints type="Limitations of use">Every reasonable effort has been made to assure the accuracy of this data. Los Angeles County makes no warranty, representation, or guarantee as to the content, sequence, accuracy, timeliness, or completeness of any of the data provided herein. Derived from the Los Angeles County Cadastral Landbase, this data is based on information obtained from public and quasi-public records. Boundary locations on the ground must be determined by field surveys conducted under the direction of a licensed land surveyor. This data is not to be used as an aid for marine navigation. If an error is found, or if there are general questions, please contact the individuals listed in the Credits.
+</constraints>
+  <rights>Los Angeles County Public Works, Mapping &amp; GIS Services (mapping@dpw.lacounty.gov)</rights>
+  <encoding></encoding>
+  <crs>
+    <spatialrefsys nativeFormat="Wkt">
+      <wkt>PROJCRS["NAD83 / California zone 5 (ftUS)",BASEGEOGCRS["NAD83",DATUM["North American Datum 1983",ELLIPSOID["GRS 1980",6378137,298.257222101,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4269]],CONVERSION["SPCS83 California zone 5 (US survey foot)",METHOD["Lambert Conic Conformal (2SP)",ID["EPSG",9802]],PARAMETER["Latitude of false origin",33.5,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8821]],PARAMETER["Longitude of false origin",-118,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8822]],PARAMETER["Latitude of 1st standard parallel",35.4666666666667,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8823]],PARAMETER["Latitude of 2nd standard parallel",34.0333333333333,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8824]],PARAMETER["Easting at false origin",6561666.667,LENGTHUNIT["US survey foot",0.304800609601219],ID["EPSG",8826]],PARAMETER["Northing at false origin",1640416.667,LENGTHUNIT["US survey foot",0.304800609601219],ID["EPSG",8827]]],CS[Cartesian,2],AXIS["easting (X)",east,ORDER[1],LENGTHUNIT["US survey foot",0.304800609601219]],AXIS["northing (Y)",north,ORDER[2],LENGTHUNIT["US survey foot",0.304800609601219]],USAGE[SCOPE["Engineering survey, topographic mapping."],AREA["United States (USA) - California - counties Kern; Los Angeles; San Bernardino; San Luis Obispo; Santa Barbara; Ventura."],BBOX[32.76,-121.42,35.81,-114.12]],ID["EPSG",2229]]</wkt>
+      <proj4>+proj=lcc +lat_0=33.5 +lon_0=-118 +lat_1=35.4666666666667 +lat_2=34.0333333333333 +x_0=2000000.0001016 +y_0=500000.0001016 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=us-ft +no_defs</proj4>
+      <srsid>211</srsid>
+      <srid>2229</srid>
+      <authid>EPSG:2229</authid>
+      <description>NAD83 / California zone 5 (ftUS)</description>
+      <projectionacronym>lcc</projectionacronym>
+      <ellipsoidacronym>EPSG:7019</ellipsoidacronym>
+      <geographicflag>false</geographicflag>
+    </spatialrefsys>
+  </crs>
+  <extent>
+    <spatial minz="0" minx="-118.93464899999999318" miny="33.70266800000000273" dimensions="2" crs="EPSG:2229" maxy="34.73431999999999675" maxx="-117.6880869999999959" maxz="0"/>
+  </extent>
+</qgis>

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Drains to Ocean - 3D</title>
+    <meta
+      name="viewport"
+      content="initial-scale=1,maximum-scale=1,user-scalable=no"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bulma@0.9.3/css/bulma.min.css"
+    />
+    <script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
+    <link href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css" rel="stylesheet" />
+    <script src="https://unpkg.com/deck.gl@9/dist.min.js"></script>
+    <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+    <script src="https://unpkg.com/flatgeobuf@3/dist/flatgeobuf-geojson.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css?family=Roboto+Mono:400,700|Roboto+Condensed"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./map.css" />
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <div id="credit">
+      <div id="title">
+        <p class="headline">DRAINS TO OCEAN</p>
+        <p class="secondary mb-4">Underground in 3D</p>
+        <div class="tags are-small">
+          <span class="tag" style="background-color: #f0f9e8;">0-50" diameter pipe</span>
+          <span class="tag" style="background-color: #bae4bc;">50-100" diameter pipe</span>
+          <span class="tag" style="background-color: #7bccc4;">100" diameter pipe</span>
+          <span class="tag" style="background-color: #2b8cbe; color:white">Open Channel</span>
+        </div>
+      </div>
+      <p>
+        <a href="https://www.arcgis.com/home/item.html?id=0aaf09f081ee44eb98b1e6e886b5f515"
+          >Data from LA County - Storm Drain System</a>
+      </p>
+      <p>
+        <a href="https://twitter.com/theworksla">Made by Omar Ureta of theworksLA</a>
+      </p>
+    </div>
+
+    <script>
+      const { MapboxOverlay, GeoJsonLayer } = deck;
+
+      const OUTLET = [-118.19503, 33.75853];
+      let animationId = null;
+
+      // Base style — terrain + background only; drains rendered by deck.gl
+      const baseStyle = {
+        version: 8,
+        glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+        sources: {
+          openfreemap: {
+            type: "vector",
+            url: "https://tiles.openfreemap.org/planet",
+            attribution: "&copy; <a href='https://openfreemap.org'>OpenFreeMap</a> &copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors"
+          },
+          "mapterhorn-terrain": {
+            type: "raster-dem",
+            url: "https://tiles.mapterhorn.com/tilejson.json",
+            encoding: "terrarium",
+            tileSize: 512,
+            attribution: "&copy; <a href='https://mapterhorn.com/attribution'>Mapterhorn</a>"
+          },
+          watershed: {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
+            generateId: true
+          }
+        },
+        terrain: { source: "mapterhorn-terrain", exaggeration: 1 },
+        layers: [
+          { id: "background", type: "background", paint: { "background-color": "hsl(0, 0%, 13%)" } },
+          {
+            id: "terrain-hillshade",
+            type: "hillshade",
+            source: "mapterhorn-terrain",
+            paint: {
+              "hillshade-illumination-direction": 335,
+              "hillshade-shadow-color": "hsl(0, 0%, 0%)",
+              "hillshade-highlight-color": "hsl(0, 0%, 100%)",
+              "hillshade-exaggeration": 0.4
+            }
+          },
+          {
+            id: "watershed-hover",
+            type: "fill",
+            source: "watershed",
+            paint: {
+              "fill-color": "#0a0a0a",
+              "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.6, 0]
+            }
+          },
+          {
+            id: "water",
+            type: "fill",
+            source: "openfreemap",
+            "source-layer": "water",
+            paint: { "fill-color": "#2b8cbe" }
+          },
+          {
+            id: "road",
+            type: "line",
+            source: "openfreemap",
+            "source-layer": "transportation",
+            filter: ["!=", "class", "ferry"],
+            paint: {
+              "line-color": "hsl(0, 0%, 100%)",
+              "line-width": 1,
+              "line-blur": 10,
+              "line-gap-width": { base: 1, stops: [[9, 1], [16, 10]] },
+              "line-opacity": 0.25
+            }
+          },
+          {
+            id: "building",
+            type: "fill-extrusion",
+            source: "openfreemap",
+            "source-layer": "building",
+            minzoom: 15,
+            paint: {
+              "fill-extrusion-height": 20,
+              "fill-extrusion-base": 0,
+              "fill-extrusion-color": "hsl(0, 0%, 100%)",
+              "fill-extrusion-opacity": 0.25
+            }
+          }
+        ]
+      };
+
+      const map = new maplibregl.Map({
+        container: "map",
+        style: baseStyle,
+        center: [-118.2998, 33.7399],
+        pitch: 55,
+        bearing: -10,
+        zoom: 12,
+        minZoom: 9,
+        hash: true,
+        logoPosition: "top-right",
+      });
+
+      // --- FGB loading ---
+
+      let gravityData    = { type: "FeatureCollection", features: [] };
+      let openChannelData = { type: "FeatureCollection", features: [] };
+
+      function getRect() {
+        const b = map.getBounds();
+        return { minX: b.getWest(), minY: b.getSouth(), maxX: b.getEast(), maxY: b.getNorth() };
+      }
+
+      async function loadFGB(url) {
+        const features = [];
+        try {
+          for await (const feature of flatgeobuf.deserialize(url, getRect())) {
+            features.push(feature);
+          }
+        } catch (err) {
+          console.error("FGB load error", url, err);
+        }
+        return { type: "FeatureCollection", features };
+      }
+
+      async function reloadAll() {
+        if (map.getZoom() < 10) {
+          gravityData     = { type: "FeatureCollection", features: [] };
+          openChannelData = { type: "FeatureCollection", features: [] };
+          updateLayers();
+          return;
+        }
+        const [gravity, channel] = await Promise.all([
+          loadFGB("./data/gravitymain-all-v2.fgb"),
+          loadFGB("./data/openchannel-v2.fgb"),
+        ]);
+        gravityData     = gravity;
+        openChannelData = channel;
+        updateLayers();
+      }
+
+      // --- Deck.gl layers ---
+
+      function getDrainColor(d) {
+        if (d >= 99) return [123, 204, 196, 220];
+        if (d >= 49) return [186, 228, 188, 200];
+        return [240, 249, 232, 160];
+      }
+
+      function getDrainWidth(d) {
+        if (d >= 99) return 20;
+        if (d >= 49) return 10;
+        return 4;
+      }
+
+      let overlay;
+
+      function updateLayers() {
+        overlay.setProps({
+          layers: [
+            new GeoJsonLayer({
+              id: "openchannel",
+              data: openChannelData,
+              stroked: true,
+              filled: false,
+              getLineColor: [43, 140, 190, 230],
+              getLineWidth: 30,
+              lineWidthUnits: "meters",
+              lineWidthMinPixels: 2,
+              lineWidthMaxPixels: 12,
+              pickable: true,
+              onClick: ({ object, coordinate }) => object && onDrainClick(object, coordinate),
+              onHover: ({ object }) => { map.getCanvas().style.cursor = object ? "pointer" : ""; },
+            }),
+            new GeoJsonLayer({
+              id: "gravity-main",
+              data: gravityData,
+              stroked: true,
+              filled: false,
+              getLineColor: f => getDrainColor(f.properties.DIAMETER_HEIGHT),
+              getLineWidth: f => getDrainWidth(f.properties.DIAMETER_HEIGHT),
+              lineWidthUnits: "meters",
+              lineWidthMinPixels: 0.5,
+              lineWidthMaxPixels: 8,
+              pickable: true,
+              onClick: ({ object, coordinate }) => object && onDrainClick(object, coordinate),
+              onHover: ({ object }) => { map.getCanvas().style.cursor = object ? "pointer" : ""; },
+            }),
+          ]
+        });
+      }
+
+      // --- Animation ---
+
+      function onDrainClick(feature, [lng, lat]) {
+        const geom = feature.geometry;
+        const coords = geom.type === "LineString" ? geom.coordinates : geom.coordinates[0];
+        if (!coords || coords.length < 2) return;
+
+        const line = turf.lineString(coords);
+        const clickPt = turf.point([lng, lat]);
+        const nearest = turf.nearestPointOnLine(line, clickPt);
+
+        const outlet = turf.point(OUTLET);
+        const distFromStart = turf.distance(turf.point(coords[0]), outlet);
+        const distFromEnd   = turf.distance(turf.point(coords[coords.length - 1]), outlet);
+
+        const oriented = distFromEnd < distFromStart
+          ? line
+          : turf.lineString([...coords].reverse());
+
+        const downstreamEnd = oriented.geometry.coordinates[oriented.geometry.coordinates.length - 1];
+        const sliced = turf.lineSlice(nearest, turf.point(downstreamEnd), oriented);
+        const fullPath = turf.lineString([...sliced.geometry.coordinates, OUTLET]);
+
+        animatePath(fullPath);
+      }
+
+      function animatePath(line) {
+        if (animationId) cancelAnimationFrame(animationId);
+
+        const totalLength = turf.length(line, { units: "kilometers" });
+        const duration = 2500;
+        const startTime = performance.now();
+
+        function step(now) {
+          const progress = Math.min((now - startTime) / duration, 1);
+          const pt = turf.along(line, progress * totalLength, { units: "kilometers" });
+          map.getSource("flow-point").setData({ type: "FeatureCollection", features: [pt] });
+          if (progress < 1) animationId = requestAnimationFrame(step);
+        }
+
+        animationId = requestAnimationFrame(step);
+      }
+
+      // --- Watershed hover ---
+
+      let hoveredWatershedId = null;
+
+      async function loadWatershed() {
+        const features = [];
+        try {
+          const response = await fetch("./data/watershed-4326.fgb");
+          for await (const feature of flatgeobuf.deserialize(response.body)) {
+            features.push(feature);
+          }
+        } catch (err) {
+          console.error("FGB load error watershed", err);
+        }
+        map.getSource("watershed").setData({ type: "FeatureCollection", features });
+      }
+
+      // --- Setup on load ---
+
+      map.on("load", () => {
+        map.addSource("flow-point", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
+        map.addLayer({
+          id: "flow-point",
+          type: "circle",
+          source: "flow-point",
+          paint: {
+            "circle-radius": 7,
+            "circle-color": "#2b8cbe",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 2,
+            "circle-stroke-color": "#ffffff",
+          },
+        });
+
+        map.on("mousemove", "watershed-hover", (e) => {
+          if (!e.features.length) return;
+          if (hoveredWatershedId !== null) {
+            map.setFeatureState({ source: "watershed", id: hoveredWatershedId }, { hover: false });
+          }
+          hoveredWatershedId = e.features[0].id;
+          map.setFeatureState({ source: "watershed", id: hoveredWatershedId }, { hover: true });
+        });
+        map.on("mouseleave", "watershed-hover", () => {
+          if (hoveredWatershedId !== null) {
+            map.setFeatureState({ source: "watershed", id: hoveredWatershedId }, { hover: false });
+          }
+          hoveredWatershedId = null;
+        });
+
+        overlay = new MapboxOverlay({ interleaved: true, layers: [] });
+        map.addControl(overlay);
+
+        loadWatershed();
+        reloadAll();
+        map.on("moveend", reloadAll);
+      });
+    </script>
+  </body>
+</html>
