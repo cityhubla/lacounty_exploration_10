@@ -14,7 +14,8 @@
         "id": 2511807,
         "name": "Cogswell Dam",
         "flow_cfs": 0.0,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -30,7 +31,8 @@
         "id": 2532607,
         "name": "Upper SGR",
         "flow_cfs": 24.88,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -46,7 +48,8 @@
         "id": 2520707,
         "name": "Big Dalton Dam",
         "flow_cfs": 0.4,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -62,7 +65,8 @@
         "id": 2520907,
         "name": "Puddingstone Dam",
         "flow_cfs": 1.08,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -78,7 +82,8 @@
         "id": 2532107,
         "name": "Live Oak Dam",
         "flow_cfs": 0.0,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -93,8 +98,9 @@
       "properties": {
         "id": 2521407,
         "name": "Walnut Crk",
-        "flow_cfs": 134.3,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 71.2,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -110,7 +116,8 @@
         "id": 2580307,
         "name": "Big Tujunga Dam",
         "flow_cfs": 10.87,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -126,7 +133,8 @@
         "id": 2530707,
         "name": "Malibu Crk",
         "flow_cfs": 16.34,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -142,7 +150,8 @@
         "id": 2540507,
         "name": "Mint Cyn Crk",
         "flow_cfs": 0.0,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -157,8 +166,9 @@
       "properties": {
         "id": 2532007,
         "name": "San Dimas Dam",
-        "flow_cfs": 0.0,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 0.24,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -173,8 +183,9 @@
       "properties": {
         "id": 2511007,
         "name": "Eaton Wsh",
-        "flow_cfs": 3.28,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 3.58,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -190,7 +201,8 @@
         "id": 2510307,
         "name": "Devil&#39;s Gate Dam",
         "flow_cfs": 0.0,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -206,7 +218,8 @@
         "id": 2510107,
         "name": "Eaton Dam",
         "flow_cfs": 0.0,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -221,8 +234,9 @@
       "properties": {
         "id": 2520207,
         "name": "Santa Anita Dam",
-        "flow_cfs": 8.2,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 0.31,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -238,7 +252,8 @@
         "id": 2512107,
         "name": "Zone 1 Ditch",
         "flow_cfs": 0.0,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -253,8 +268,9 @@
       "properties": {
         "id": 2511507,
         "name": "Rubio Wsh",
-        "flow_cfs": 0.75,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 2.25,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -269,8 +285,9 @@
       "properties": {
         "id": 2510707,
         "name": "Arcadia Wsh",
-        "flow_cfs": 0.2,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 1.64,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -285,8 +302,9 @@
       "properties": {
         "id": 2515507,
         "name": "Alhambra Wsh",
-        "flow_cfs": 2.8,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 7.0,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -301,8 +319,9 @@
       "properties": {
         "id": 2530907,
         "name": "Ballona Crk",
-        "flow_cfs": 22.0,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 75.62,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -317,8 +336,9 @@
       "properties": {
         "id": 2530907,
         "name": "Ballona Crk",
-        "flow_cfs": 22.0,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 75.62,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -333,8 +353,9 @@
       "properties": {
         "id": 3311,
         "name": "Compton Crk",
-        "flow_cfs": 0.9,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 15.24,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -349,8 +370,9 @@
       "properties": {
         "id": 2516607,
         "name": "Big Dalton Wash",
-        "flow_cfs": 0.97,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 6.55,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -366,7 +388,8 @@
         "id": 3343,
         "name": "LAR @ Arroyo Seco",
         "flow_cfs": 99.4,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -381,8 +404,9 @@
       "properties": {
         "id": 3344,
         "name": "LAR @ Firestone",
-        "flow_cfs": 70.5,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 880.0,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -397,8 +421,9 @@
       "properties": {
         "id": 3346,
         "name": "LAR @ Tujunga",
-        "flow_cfs": 60.96,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 880.0,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -413,8 +438,9 @@
       "properties": {
         "id": 2515607,
         "name": "RHR @ Garvey",
-        "flow_cfs": 0.13,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 6.04,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -430,7 +456,8 @@
         "id": 3361,
         "name": "RHR @ Stewart &amp; Gray",
         "flow_cfs": 16.8,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -445,8 +472,9 @@
       "properties": {
         "id": 3372,
         "name": "SGR @ Peck",
-        "flow_cfs": 5.9,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 154.0,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -462,7 +490,8 @@
         "id": 3373,
         "name": "SGR @ Spring",
         "flow_cfs": 29.58,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -478,7 +507,8 @@
         "id": 2517007,
         "name": "Santa Fe Dam",
         "flow_cfs": 0.0,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -493,8 +523,9 @@
       "properties": {
         "id": 3382,
         "name": "LAR @ Sepulveda",
-        "flow_cfs": 100.26,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 174.61,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -509,8 +540,9 @@
       "properties": {
         "id": 3388,
         "name": "Verdugo Wash",
-        "flow_cfs": 8.47,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 7.52,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -525,8 +557,9 @@
       "properties": {
         "id": 2516807,
         "name": "Walnut Crk @ Puente",
-        "flow_cfs": 0.55,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 8.6,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -541,8 +574,9 @@
       "properties": {
         "id": 3394,
         "name": "RHR @ Bev",
-        "flow_cfs": 4.63,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 62.16,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -557,8 +591,9 @@
       "properties": {
         "id": 2520407,
         "name": "SGR Pkwy",
-        "flow_cfs": 19.5,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 58.4,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -574,7 +609,8 @@
         "id": 2516907,
         "name": "Crossover Chnl",
         "flow_cfs": 0.0,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -590,7 +626,8 @@
         "id": 2516707,
         "name": "SGR @ Florence",
         "flow_cfs": 0.1,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -606,7 +643,8 @@
         "id": 2590207,
         "name": "Big Rock Crk",
         "flow_cfs": 989.8,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -621,8 +659,9 @@
       "properties": {
         "id": 2540907,
         "name": "Bouquet Cyn",
-        "flow_cfs": 0.03,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 0.0,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -637,8 +676,9 @@
       "properties": {
         "id": 2516207,
         "name": "LA Rvr @ Wardlow",
-        "flow_cfs": 125.16,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 2810.0,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -653,8 +693,9 @@
       "properties": {
         "id": 2520307,
         "name": "San Jose Crk",
-        "flow_cfs": 79.55,
-        "updated": "2026-11-28T01:52:59Z"
+        "flow_cfs": 229.67,
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     },
     {
@@ -670,7 +711,8 @@
         "id": 2540207,
         "name": "Pacoima Dam",
         "flow_cfs": 12.6,
-        "updated": "2026-11-28T01:52:59Z"
+        "stage_ft": null,
+        "updated": "2026-11-30T22:56:31Z"
       }
     }
   ]

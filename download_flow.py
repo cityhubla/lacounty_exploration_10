@@ -47,6 +47,7 @@ def get_stations():
     #   var markerDisplayText = ...
     #   var viewDurationURL = ... "ViewDurationFlow?id=" + "ID" + ...
     #   var Marker = setRainFallMarker1(map, [LAT], [LNG], ...)
+    # Stage (stgNum) may appear nearby but its position relative to hrNum varies.
     pattern = re.compile(
         r'var hrNum = \[([^\]]*)\];\s*'
         r'var siteName = "([^"]+)";\s*'
@@ -54,6 +55,7 @@ def get_stations():
         r'.*?setRainFallMarker1\(map,\s*\[([^\]]+)\],\s*\[([^\]]+)\]',
         re.DOTALL,
     )
+    stg_re = re.compile(r'var stgNum\s*=\s*\[([^\]]*)\]')
 
     stations = []
     for m in pattern.finditer(resp.text):
@@ -61,16 +63,25 @@ def get_stations():
             m.group(1).strip(), m.group(2).strip(), m.group(3).strip(),
             m.group(4).strip(), m.group(5).strip(),
         )
+        # Search for stgNum in a 500-char window before the hrNum line
+        chunk   = resp.text[max(0, m.start() - 500) : m.start() + 50]
+        stg_m   = stg_re.search(chunk)
+        stg_raw = stg_m.group(1).strip() if stg_m else ""
         try:
             flow_val = float(hr_raw) if hr_raw else None
         except ValueError:
             flow_val = None
+        try:
+            stage_val = float(stg_raw) if stg_raw else None
+        except ValueError:
+            stage_val = None
         stations.append({
             "id": int(station_id),
             "name": name,
             "lat": float(lat),
             "lng": float(lng),
             "flow_cfs": flow_val,
+            "stage_ft": stage_val,
         })
 
     return stations
@@ -153,6 +164,7 @@ def save_geojson(stations, path="data/flow_stations.geojson"):
                 "id": s["id"],
                 "name": s["name"],
                 "flow_cfs": s["flow_cfs"],
+                "stage_ft": s["stage_ft"],
                 "updated": updated,
             },
         }
@@ -221,11 +233,12 @@ notes:
         sys.exit("ERROR: could not parse any stations from the Flow page.")
 
     if args.list_stations:
-        print(f"\n{'ID':<12} {'Name':<35} {'Lat':>10} {'Lng':>12}  Flow (cfs)")
-        print("─" * 78)
+        print(f"\n{'ID':<12} {'Name':<35} {'Lat':>10} {'Lng':>12}  {'Stage (ft)':>12}  Flow (cfs)")
+        print("─" * 95)
         for s in sorted(stations, key=lambda x: x["name"]):
-            flow = f"{s['flow_cfs']:.2f}" if s["flow_cfs"] is not None else "—"
-            print(f"{s['id']:<12} {s['name']:<35} {s['lat']:>10.6f} {s['lng']:>12.6f}  {flow}")
+            flow  = f"{s['flow_cfs']:.2f}"  if s["flow_cfs"]  is not None else "—"
+            stage = f"{s['stage_ft']:.2f}"  if s["stage_ft"]  is not None else "—"
+            print(f"{s['id']:<12} {s['name']:<35} {s['lat']:>10.6f} {s['lng']:>12.6f}  {stage:>12}  {flow}")
         print(f"\n{len(stations)} stations total")
         return
 

@@ -1,55 +1,86 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title></title>
-    <meta
-      name="viewport"
-      content="initial-scale=1,maximum-scale=1,user-scalable=no"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bulma@0.9.3/css/bulma.min.css"
-    />
+    <title>Drains to Ocean</title>
+    <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no" />
     <script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
     <link href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css" rel="stylesheet" />
-<script src="https://unpkg.com/flatgeobuf@3/dist/flatgeobuf-geojson.min.js"></script>
+    <script src="https://unpkg.com/flatgeobuf@3/dist/flatgeobuf-geojson.min.js"></script>
     <link
-      href="https://fonts.googleapis.com/css?family=Roboto+Mono:400,700|Roboto+Condensed"
+      href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Roboto+Mono:wght@400;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./map.css" />
   </head>
   <body>
-    <div id="map"></div>
+    <div id="app">
+      <h1 id="title">DRAINS TO OCEAN</h1>
 
-    <div id="credit">
-      <div id="title">
-        <p class="headline">DRAINS TO OCEAN</p>
-        <p class="secondary mb-4">Just LA's storm drains</p>
-        <div class="tags are-small">
-            <span class="tag" style="background-color: #f0f9e8;">0-50" diameter pipe</span>
-            <span class="tag" style="background-color: #bae4bc;">50-100" diameter pipe</span>
-            <span class="tag" style="background-color: #7bccc4;">100" diameter pipe</span>
-            <span class="tag" style="background-color: #2b8cbe; color:white">Open Channel</span>
+      <div id="dashboard">
+
+        <!-- Left panel -->
+        <div id="left-panel">
+          <button id="btn-streets" class="mode-btn active" data-mode="streets">On the streets</button>
+
+          <div id="diagram">
+            <img
+              src="./diagram.png"
+              alt="Storm drain cross-section"
+              id="diagram-img"
+              onload="this.style.opacity=1; document.getElementById('diagram-placeholder').style.display='none'"
+            />
+            <span id="diagram-placeholder">cross-section diagram</span>
+          </div>
+
+          <button id="btn-below" class="mode-btn" data-mode="below">Below the streets</button>
+
+          <div id="stats-panel">
+            <div class="stats-empty">
+              <span class="placeholder-label">click a watershed to filter</span>
+            </div>
+          </div>
         </div>
-        <div class="tags are-small" style="margin-top:4px">
-            <span class="tag" style="background-color:#1565c0;color:white">&#9679; Stream Flow Station</span>
-            <span class="tag" style="background:#fff;border:2px solid #1565c0;color:#1565c0">&#9675; No Active Flow</span>
+
+        <!-- Right panel -->
+        <div id="right-panel">
+          <div id="map-card">
+            <div id="map"></div>
+          </div>
+
+          <div id="legend">
+            <div class="legend-item">
+              <span class="swatch" style="background:#f0f9e8"></span>0–50" pipe
+            </div>
+            <div class="legend-item">
+              <span class="swatch" style="background:#bae4bc"></span>50–100" pipe
+            </div>
+            <div class="legend-item">
+              <span class="swatch" style="background:#7bccc4"></span>100"+ pipe
+            </div>
+            <div class="legend-item">
+              <span class="swatch" style="background:#2b8cbe"></span>Open channel
+            </div>
+            <div class="legend-item">
+              <span class="swatch" style="background:#1565c0; border-radius:50%"></span>Flow station
+            </div>
+          </div>
         </div>
+
       </div>
-      <p>
-        <a
-          href="https://www.arcgis.com/home/item.html?id=0aaf09f081ee44eb98b1e6e886b5f515"
-          >Data from LA County - Storm Drain System</a
-        >
-      </p>
-      <p>
-        <a href="https://twitter.com/theworksla"
-          >Made by Omar Ureta of theworksLA</a
-        >
-      </p>
+
+      <footer id="credits">
+        <a href="https://www.arcgis.com/home/item.html?id=0aaf09f081ee44eb98b1e6e886b5f515">
+          Data: LA County Storm Drain System
+        </a>
+        <span class="sep">·</span>
+        <a href="https://twitter.com/theworksla">Made by Omar Ureta / theworksLA</a>
+      </footer>
     </div>
+
+    <script src="https://unpkg.com/pbf@3.2.1/dist/pbf.js"></script>
+    <script src="https://unpkg.com/pmtiles@3/dist/pmtiles.js"></script>
+    <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
     <script src="./map.js"></script>
   </body>
 </html>

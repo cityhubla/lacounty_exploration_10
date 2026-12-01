@@ -1,0 +1,289 @@
+[
+  {
+    "lid": "ALWC1",
+    "name": "Alhambra Wash at Klingerman",
+    "latitude": 34.055556,
+    "longitude": -118.086111,
+    "note": ""
+  },
+  {
+    "lid": "ARAC1",
+    "name": "Arcadia Wash at Grand",
+    "latitude": 34.095833,
+    "longitude": -118.033056,
+    "note": ""
+  },
+  {
+    "lid": "ASPC1",
+    "name": "Arroyo Seco near Pasadena",
+    "latitude": 34.222222,
+    "longitude": -118.176667,
+    "note": ""
+  },
+  {
+    "lid": "BDDC1",
+    "name": "Big Dalton Dam",
+    "latitude": 34.170278,
+    "longitude": -117.809722,
+    "note": ""
+  },
+  {
+    "lid": "BDWC1",
+    "name": "Big Dalton Wash",
+    "latitude": 34.0747,
+    "longitude": -117.9636,
+    "note": ""
+  },
+  {
+    "lid": "BLNC1",
+    "name": "Ballona Creek at Sawtelle Blvd",
+    "latitude": 33.99836,
+    "longitude": -118.402318,
+    "note": ""
+  },
+  {
+    "lid": "BQUC1",
+    "name": "Bouquet Canyon Creek",
+    "latitude": 34.431111,
+    "longitude": -118.599722,
+    "note": ""
+  },
+  {
+    "lid": "BRQC1",
+    "name": "Big Rock Creek near Valyermo",
+    "latitude": 34.420833,
+    "longitude": -117.838611,
+    "note": ""
+  },
+  {
+    "lid": "BTJC1",
+    "name": "Big Tujunga Dam",
+    "latitude": 34.293056,
+    "longitude": -118.183889,
+    "note": ""
+  },
+  {
+    "lid": "CGSC1",
+    "name": "Cogswell Dam",
+    "latitude": 34.243611,
+    "longitude": -117.963611,
+    "note": ""
+  },
+  {
+    "lid": "CMGC1",
+    "name": "Compton Creek at Greenleaf",
+    "latitude": 33.881667,
+    "longitude": -118.224167,
+    "note": ""
+  },
+  {
+    "lid": "DVLC1",
+    "name": "Devils Gate Dam",
+    "latitude": 34.185556,
+    "longitude": -118.173611,
+    "note": ""
+  },
+  {
+    "lid": "EATC1",
+    "name": "Eaton Dam",
+    "latitude": 34.168889,
+    "longitude": -118.091111,
+    "note": ""
+  },
+  {
+    "lid": "ETWC1",
+    "name": "Eaton Wash at Loftus",
+    "latitude": 34.074722,
+    "longitude": -118.054722,
+    "note": ""
+  },
+  {
+    "lid": "LAAC1",
+    "name": "Los Angeles River at Arroyo Seco",
+    "latitude": 34.081111,
+    "longitude": -118.226667,
+    "note": "Monitor is not currently active."
+  },
+  {
+    "lid": "LAWC1",
+    "name": "Los Angeles River below Wardlow Rd",
+    "latitude": 33.817222,
+    "longitude": -118.205556,
+    "note": ""
+  },
+  {
+    "lid": "LOFC1",
+    "name": "Los Angeles River at Firestone",
+    "latitude": 33.949444,
+    "longitude": -118.173056,
+    "note": ""
+  },
+  {
+    "lid": "LRTC1",
+    "name": "Los Angeles River at Tujunga Ave",
+    "latitude": 34.141111,
+    "longitude": -118.378333,
+    "note": ""
+  },
+  {
+    "lid": "LVOC1",
+    "name": "Live Oak Dam",
+    "latitude": 34.133611,
+    "longitude": -117.744167,
+    "note": ""
+  },
+  {
+    "lid": "MBEC1",
+    "name": "Malibu Creek below Cold Creek",
+    "latitude": 34.077778,
+    "longitude": -118.701944,
+    "note": ""
+  },
+  {
+    "lid": "MNYC1",
+    "name": "Mint Canyon",
+    "latitude": 34.446667,
+    "longitude": -118.4275,
+    "note": ""
+  },
+  {
+    "lid": "MSDC1",
+    "name": "Morris Dam",
+    "latitude": 34.175,
+    "longitude": -117.880556,
+    "note": ""
+  },
+  {
+    "lid": "PCDC1",
+    "name": "Pacoima Dam",
+    "latitude": 34.33,
+    "longitude": -118.399444,
+    "note": ""
+  },
+  {
+    "lid": "PSDC1",
+    "name": "Puddingstone Dam",
+    "latitude": 34.090833,
+    "longitude": -117.807778,
+    "note": ""
+  },
+  {
+    "lid": "PVCC1",
+    "name": "LA River below Sepulveda Dam",
+    "latitude": 34.161667,
+    "longitude": -118.465833,
+    "note": ""
+  },
+  {
+    "lid": "PVHC1",
+    "name": "Pallet Creek",
+    "latitude": 34.460556,
+    "longitude": -117.931667,
+    "note": ""
+  },
+  {
+    "lid": "RBOC1",
+    "name": "Rubio Wash at Glendon",
+    "latitude": 34.073611,
+    "longitude": -118.075833,
+    "note": ""
+  },
+  {
+    "lid": "RCSC1",
+    "name": "Santa Clara River at MRCA Bridge",
+    "latitude": 34.438611,
+    "longitude": -118.278056,
+    "note": "This monitor includes elevation height"
+  },
+  {
+    "lid": "RHCC1",
+    "name": "Rio Hondo below Whittier Narrows Dam",
+    "latitude": 34.016667,
+    "longitude": -118.0875,
+    "note": ""
+  },
+  {
+    "lid": "RHGC1",
+    "name": "Rio Hondo at Garvey",
+    "latitude": 34.058333,
+    "longitude": -118.070833,
+    "note": ""
+  },
+  {
+    "lid": "RHSC1",
+    "name": "Rio Hondo above Stewart and Gray Rd",
+    "latitude": 33.946667,
+    "longitude": -118.161944,
+    "note": ""
+  },
+  {
+    "lid": "SDIC1",
+    "name": "San Dimas Dam",
+    "latitude": 34.152222,
+    "longitude": -117.771389,
+    "note": ""
+  },
+  {
+    "lid": "SFHC1",
+    "name": "San Gabriel River below Santa Fe Dam",
+    "latitude": 34.112222,
+    "longitude": -117.968611,
+    "note": ""
+  },
+  {
+    "lid": "SGGC1",
+    "name": "San Gabriel River at Spring Street",
+    "latitude": 33.811944,
+    "longitude": -118.090278,
+    "note": ""
+  },
+  {
+    "lid": "SJSC1",
+    "name": "San Jose Creek",
+    "latitude": 34.032222,
+    "longitude": -118.010556,
+    "note": ""
+  },
+  {
+    "lid": "SNIC1",
+    "name": "Santa Anita Dam",
+    "latitude": 34.184167,
+    "longitude": -118.02,
+    "note": ""
+  },
+  {
+    "lid": "SRQC1",
+    "name": "San Gabriel River above Whittier Narrows",
+    "latitude": 34.033333,
+    "longitude": -118.037222,
+    "note": ""
+  },
+  {
+    "lid": "SSGC1",
+    "name": "San Gabriel River at Parkway",
+    "latitude": 34.012778,
+    "longitude": -118.063611,
+    "note": ""
+  },
+  {
+    "lid": "TJCC1",
+    "name": "Big Tujunga Creek below Hansen Dam",
+    "latitude": 34.253611,
+    "longitude": -118.388056,
+    "note": ""
+  },
+  {
+    "lid": "VDWC1",
+    "name": "Verdugo Wash at Estrella Ave",
+    "latitude": 34.156389,
+    "longitude": -118.273056,
+    "note": ""
+  },
+  {
+    "lid": "WCPC1",
+    "name": "Walnut Creek",
+    "latitude": 34.065,
+    "longitude": -117.9125,
+    "note": ""
+  }
+]

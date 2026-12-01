@@ -12,13 +12,9 @@
             "url": "https://tiles.openfreemap.org/planet",
             "attribution": "&copy; <a href='https://openfreemap.org'>OpenFreeMap</a> &copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors"
         },
-        "gravitymain": {
-            "type": "geojson",
-            "data": { "type": "FeatureCollection", "features": [] }
-        },
-        "openchannel": {
-            "type": "geojson",
-            "data": { "type": "FeatureCollection", "features": [] }
+        "stormwater-lines": {
+            "type": "vector",
+            "url": "pmtiles://./data/stormwater-lines-v2.pmtiles"
         },
         "mapterhorn-terrain": {
             "type": "raster-dem",
@@ -31,6 +27,10 @@
             "type": "geojson",
             "data": { "type": "FeatureCollection", "features": [] },
             "generateId": true
+        },
+        "countyboundary": {
+            "type": "geojson",
+            "data": { "type": "FeatureCollection", "features": [] }
         }
     },
     "layers": [
@@ -52,12 +52,31 @@
             }
         },
         {
+            "id": "watershed-fill",
+            "type": "fill",
+            "source": "watershed",
+            "paint": { "fill-color": "#212121", "fill-opacity": 0.1 }
+        },
+        {
             "id": "watershed-hover",
             "type": "fill",
             "source": "watershed",
             "paint": {
                 "fill-color": "#000",
-                "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.6, 0]
+                "fill-opacity": ["case",
+                    ["boolean", ["feature-state", "selected"], false], 0.22,
+                    ["boolean", ["feature-state", "hover"],    false], 0.14,
+                    0
+                ]
+            }
+        },
+        {
+            "id": "county-boundary",
+            "type": "line",
+            "source": "countyboundary",
+            "paint": {
+                "line-color": "#000000",
+                "line-width": 1.5
             }
         },
         {
@@ -235,9 +254,21 @@
         {
             "id": "GravityMain 100",
             "type": "line",
-            "source": "gravitymain",
-            "minzoom": 11,
-            "filter": [">=", "DIAMETER_HEIGHT", 99],
+            "source": "stormwater-lines",
+            "source-layer": "stormwater-lines-v2",
+            "filter": ["all",
+                ["!=", ["get", "layer"], "Open_Channel"],
+                ["!=", ["get", "layer"], "Natural_Drainage"],
+                ["any",
+                    [">=", ["zoom"], 15],
+                    ["all",
+                        ["!=", ["get", "layer"], "Lateral_Line"],
+                        ["!=", ["get", "layer"], "Culvert"],
+                        ["!=", ["get", "layer"], "Permitted_Connection"]
+                    ]
+                ],
+                [">=", ["get", "DIAMETER_HEIGHT"], 99]
+            ],
             "layout": {"visibility": "visible"},
             "paint": {
                 "line-width": {"base": 1, "stops": [[9, 2], [12, 4]]},
@@ -247,12 +278,21 @@
         {
             "id": "GravityMain 50-100",
             "type": "line",
-            "source": "gravitymain",
-            "minzoom": 12,
-            "filter": [
-                "all",
-                ["<", "DIAMETER_HEIGHT", 99],
-                [">=", "DIAMETER_HEIGHT", 49]
+            "source": "stormwater-lines",
+            "source-layer": "stormwater-lines-v2",
+            "filter": ["all",
+                ["!=", ["get", "layer"], "Open_Channel"],
+                ["!=", ["get", "layer"], "Natural_Drainage"],
+                ["any",
+                    [">=", ["zoom"], 15],
+                    ["all",
+                        ["!=", ["get", "layer"], "Lateral_Line"],
+                        ["!=", ["get", "layer"], "Culvert"],
+                        ["!=", ["get", "layer"], "Permitted_Connection"]
+                    ]
+                ],
+                ["<", ["get", "DIAMETER_HEIGHT"], 99],
+                [">=", ["get", "DIAMETER_HEIGHT"], 49]
             ],
             "layout": {"visibility": "visible"},
             "paint": {
@@ -263,9 +303,21 @@
         {
             "id": "GravityMain 0-50",
             "type": "line",
-            "source": "gravitymain",
-            "minzoom": 13,
-            "filter": ["<", "DIAMETER_HEIGHT", 50],
+            "source": "stormwater-lines",
+            "source-layer": "stormwater-lines-v2",
+            "filter": ["all",
+                ["!=", ["get", "layer"], "Open_Channel"],
+                ["!=", ["get", "layer"], "Natural_Drainage"],
+                ["any",
+                    [">=", ["zoom"], 15],
+                    ["all",
+                        ["!=", ["get", "layer"], "Lateral_Line"],
+                        ["!=", ["get", "layer"], "Culvert"],
+                        ["!=", ["get", "layer"], "Permitted_Connection"]
+                    ]
+                ],
+                ["<", ["get", "DIAMETER_HEIGHT"], 50]
+            ],
             "layout": {"visibility": "visible"},
             "paint": {
                 "line-width": {"base": 1, "stops": [[11, 0.25], [14, 1]]},
@@ -275,9 +327,21 @@
         {
             "id": "GravityMain NODATA",
             "type": "line",
-            "source": "gravitymain",
-
-            "filter": ["!has", "DIAMETER_HEIGHT"],
+            "source": "stormwater-lines",
+            "source-layer": "stormwater-lines-v2",
+            "filter": ["all",
+                ["!=", ["get", "layer"], "Open_Channel"],
+                ["!=", ["get", "layer"], "Natural_Drainage"],
+                ["any",
+                    [">=", ["zoom"], 15],
+                    ["all",
+                        ["!=", ["get", "layer"], "Lateral_Line"],
+                        ["!=", ["get", "layer"], "Culvert"],
+                        ["!=", ["get", "layer"], "Permitted_Connection"]
+                    ]
+                ],
+                ["!", ["has", "DIAMETER_HEIGHT"]]
+            ],
             "layout": {"visibility": "visible"},
             "paint": {
                 "line-width": {"base": 1, "stops": [[11, 2], [14, 4]]},
@@ -287,7 +351,12 @@
         {
             "id": "OpenChannel-100",
             "type": "line",
-            "source": "openchannel",
+            "source": "stormwater-lines",
+            "source-layer": "stormwater-lines-v2",
+            "filter": ["any",
+                ["==", ["get", "layer"], "Open_Channel"],
+                ["==", ["get", "layer"], "Natural_Drainage"]
+            ],
             "layout": {"visibility": "visible"},
             "paint": {
                 "line-color": "#2b8cbe",
@@ -297,7 +366,12 @@
         {
             "id": "OpenChannel copy",
             "type": "line",
-            "source": "openchannel",
+            "source": "stormwater-lines",
+            "source-layer": "stormwater-lines-v2",
+            "filter": ["any",
+                ["==", ["get", "layer"], "Open_Channel"],
+                ["==", ["get", "layer"], "Natural_Drainage"]
+            ],
             "minzoom": 5,
             "layout": {"visibility": "visible"},
             "paint": {
