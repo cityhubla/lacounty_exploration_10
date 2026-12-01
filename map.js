@@ -14,8 +14,11 @@ let _flowStationsData    = null;
 let _watershedData       = null;
 let _bounceAnimFrame     = null;
 let _bounceKey           = null;
+let _antPathCancelers    = [];
 let _sparklineCache      = new Map();
 let _sparklineRenderGen  = 0;
+let _radarOn             = true;
+let _stationsLoadedAt    = null;
 
 let activeMode = "streets";
 
@@ -146,6 +149,7 @@ async function loadNoaaStations() {
     }
 
     _flowStationsData = { type: "FeatureCollection", features };
+    _stationsLoadedAt = new Date();
     if (map.getSource("flow-stations"))
       map.getSource("flow-stations").setData(_flowStationsData);
     // Populate the stats panel with the full station list by default
@@ -261,6 +265,45 @@ function stopBounce() {
   _bounceKey = null;
   if (map.getSource("station-bounce"))
     map.getSource("station-bounce").setData({ type: "FeatureCollection", features: [] });
+}
+
+// ── Ant-path animation ────────────────────────────────────────
+
+function animateAntPath(layerId, options = {}) {
+  // speed = cycles per second (negative = reverse direction)
+  const { speed = 1, dash = .5, gap = 15, frames = 20 } = options;
+  const precision = (dash + gap) / frames;
+  const dashArraySequence = [];
+  let step = -1;
+
+  for (let i = 0; i <= dash; i += precision)
+    dashArraySequence.push([i, gap, dash - i]);
+  for (let i = precision; i <= gap; i += precision)
+    dashArraySequence.push([0, i, dash, gap - i]);
+
+  const n = dashArraySequence.length;
+  const cycleDuration = 3000 / Math.abs(speed); // ms per full cycle
+  const reversed = speed < 0;
+
+  let frame;
+  function animateDashArray(timestamp) {
+    const newStep = Math.floor((timestamp % cycleDuration) / cycleDuration * n);
+    const idx = reversed ? (n - 1 - newStep) : newStep;
+    if (idx !== step) {
+      if (map.getLayer(layerId))
+        map.setPaintProperty(layerId, "line-dasharray", dashArraySequence[idx]);
+      step = idx;
+    }
+    frame = requestAnimationFrame(animateDashArray);
+  }
+
+  frame = requestAnimationFrame(animateDashArray);
+  _antPathCancelers.push(() => cancelAnimationFrame(frame));
+}
+
+function stopAntPath() {
+  _antPathCancelers.forEach(c => c());
+  _antPathCancelers = [];
 }
 
 async function fetchSparkline(lid) {
@@ -477,9 +520,17 @@ function updateWatershedMask(polygon) {
 
 // ── Stats panel ──────────────────────────────────────────────
 
-const RADAR_LEGEND_HTML = `
+function radarLegendHTML() {
+  const checked = _radarOn ? "checked" : "";
+  return `
   <div style="padding:10px 14px 8px;border-bottom:1px solid rgba(0,0,0,0.1)">
-    <div class="placeholder-label" style="margin-bottom:5px">NOAA MRMS · Base Reflectivity</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <div style="font-size:0.9rem;font-weight:700">Is it raining?</div>
+      <label class="toggle-switch" style="margin-left:10px;flex-shrink:0">
+        <input type="checkbox" ${checked} onchange="window._toggleRadar(this)">
+        <span class="toggle-track"></span>
+      </label>
+    </div>
     <div style="height:10px;border-radius:3px;background:linear-gradient(to right,
       transparent 0%,
       #0066ff 8%,
@@ -495,7 +546,15 @@ const RADAR_LEGEND_HTML = `
     <div style="display:flex;justify-content:space-between;font-size:0.6rem;opacity:0.45;margin-top:3px;font-family:'Roboto Mono',monospace">
       <span>None</span><span>Light</span><span>Moderate</span><span>Heavy</span><span>Extreme</span>
     </div>
+    <div style="font-size:0.6rem;opacity:0.35;margin-top:5px;font-family:'Roboto Mono',monospace">NOAA MRMS · Base Reflectivity</div>
   </div>`;
+}
+
+window._toggleRadar = function (cb) {
+  _radarOn = cb.checked;
+  if (map.getLayer("radar"))
+    map.setLayoutProperty("radar", "visibility", _radarOn ? "visible" : "none");
+};
 
 function renderStatsPanel(watershedName, stations) {
   const gen   = ++_sparklineRenderGen;
@@ -503,17 +562,23 @@ function renderStatsPanel(watershedName, stations) {
   const rows  = stations ?? [];
 
   if (!watershedName && rows.length === 0) {
-    panel.innerHTML = RADAR_LEGEND_HTML +
+    panel.innerHTML = radarLegendHTML() +
       `<div class="stats-empty" style="flex:1"><span class="placeholder-label">click a watershed to filter</span></div>`;
     return;
   }
 
-  let html = RADAR_LEGEND_HTML + `<div style="padding:10px 14px">`;
+  let html = radarLegendHTML() + `<div style="padding:10px 14px">`;
 
   if (watershedName) {
     html += `<div class="placeholder-label" style="margin-bottom:2px">Watershed</div>`;
     html += `<div style="font-size:0.9rem;font-weight:700;margin-bottom:10px">${watershedName}</div>`;
   } else {
+    html += `<div style="font-size:0.9rem;font-weight:700;margin-bottom:2px">How are our waterways doing?</div>`;
+    html += `<div style="font-size:0.78rem;opacity:0.55;margin-bottom:4px">See the water levels around LA for the past 24 hours</div>`;
+    const loadedStr = _stationsLoadedAt
+      ? _stationsLoadedAt.toLocaleString("en-US", { weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit" })
+      : "loading…";
+    html += `<div style="font-size:0.7rem;opacity:0.4;margin-bottom:10px">Updated ${loadedStr}</div>`;
     html += `<div class="placeholder-label" style="margin-bottom:10px">Monitoring Stations</div>`;
   }
 
@@ -606,6 +671,7 @@ function setupCustomLayers() {
       id: "radar",
       type: "raster",
       source: "radar",
+      layout: { "visibility": _radarOn ? "visible" : "none" },
       paint: {
         "raster-opacity":        0.5,
         "raster-saturation":     -0.25,
@@ -687,14 +753,30 @@ function setupCustomLayers() {
       data: { type: "FeatureCollection", features: [] },
     });
     map.addLayer({
-      id: "major-channel",
+      id: "major-channel-base",
       type: "line",
       source: "majorchannel",
       paint: {
         "line-color": "#2b8cbe",
         "line-width": { "base": 1, "stops": [[9, 1], [12, 5]] },
+        "line-opacity": 1,
       },
     });
+    map.addLayer({
+      id: "major-channel",
+      type: "line",
+      source: "majorchannel",
+      layout: {
+        "line-cap": "round",
+      },
+      paint: {
+        "line-color": "#f5f5f5",
+        "line-width": { "base": 1, "stops": [[9, 1], [12, 5]] },
+        "line-dasharray": [0, 6],
+        "line-blur": 2
+      },
+    });
+    animateAntPath("major-channel", { speed: 4, dash: 0.5, gap: 6 });
     map.addLayer({
       id: "major-channel-labels",
       type: "symbol",
@@ -735,6 +817,30 @@ function setupCustomLayers() {
       data: { type: "FeatureCollection", features: [] },
     });
     map.addLayer({
+      id: "sdn-flow-base",
+      type: "line",
+      source: "sdn-arrows",
+      minzoom: 13,
+      paint: {
+        "line-color": "#2b8cbe",
+        "line-width": { "base": 1, "stops": [[13, 1], [16, 3]] },
+        "line-opacity": 0.0,
+      },
+    });
+    map.addLayer({
+      id: "sdn-flow-antpath",
+      type: "line",
+      source: "sdn-arrows",
+      minzoom: 13,
+      layout: { "line-cap": "round" },
+      paint: {
+        "line-color": "#2b8cbe",
+        "line-width": { "base": 1, "stops": [[13, 2], [16, 3]] },
+        "line-dasharray": [0, 6],
+      },
+    });
+    animateAntPath("sdn-flow-antpath", { speed: 1, dash: 0.5, gap: 6 });
+    map.addLayer({
       id: "sdn-arrows",
       type: "symbol",
       source: "sdn-arrows",
@@ -750,6 +856,26 @@ function setupCustomLayers() {
       },
     });
     loadSdnDirect();
+
+    map.addSource("catchbasin", {
+      type: "vector",
+      url: "pmtiles://./data/catchbasin-v2.pmtiles",
+    });
+    map.addLayer({
+      id: "catchbasin",
+      type: "circle",
+      source: "catchbasin",
+      "source-layer": "catchbasin-v1",
+      minzoom: 14,
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 2, 16, 5],
+        "circle-color": "#74c0e8",
+        "circle-opacity": 0.7,
+        "circle-stroke-width": 1,
+        "circle-stroke-color": "#2b8cbe",
+        "circle-stroke-opacity": 0.9,
+      },
+    });
   }
 
   // Flow monitoring stations — always shown
@@ -1075,6 +1201,7 @@ map.on("load", () => {
 
 map.on("style.load", () => {
   stopBounce();
+  stopAntPath();
   _selectedWatershedId = null;
   _hoveredWatershedId  = null;
   setupCustomLayers();
