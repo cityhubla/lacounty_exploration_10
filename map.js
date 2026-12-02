@@ -218,6 +218,8 @@ async function loadNoaaStations() {
       renderStatsPanel(null, features);
   } catch (err) {
     console.warn("[NOAA] station load error:", err);
+  } finally {
+    heroReady();
   }
 }
 
@@ -376,7 +378,29 @@ window._closeCrossSection = function () {
 };
 
 window._toggleAbout = function () {
-  // TODO: wire up about panel
+  document.getElementById("about-modal")?.classList.toggle("visible");
+};
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape")
+    document.getElementById("about-modal")?.classList.remove("visible");
+});
+
+function heroReady() {
+  const hero = document.getElementById("hero");
+  if (!hero || hero.dataset.ready) return;
+  hero.dataset.ready = "1";
+  hero.classList.add("loaded"); // bg → blue
+  const btn = document.getElementById("hero-enter");
+  if (btn) { btn.textContent = "See the map →"; btn.disabled = false; }
+}
+
+window._heroEnter = function () {
+  const hero = document.getElementById("hero");
+  if (!hero || hero.dataset.dismissing) return;
+  hero.dataset.dismissing = "1";
+  hero.classList.add("fade-out");
+  setTimeout(() => { hero.style.display = "none"; }, 750);
 };
 
 function onFlowStationClick(e) {
@@ -585,7 +609,7 @@ function renderStatsPanel(watershedName, stations) {
     html += `<div style="font-size:0.9rem;font-weight:700;margin-bottom:10px">${watershedName}</div>`;
   } else {
     html += `<div style="font-size:1.2rem;font-weight:700;margin-bottom:2px">How are our waterways doing?</div>`;
-    html += `<div style="font-size:0.78rem;opacity:0.55;margin-bottom:4px">See the water levels around LA for the past 24 hours</div>`;
+    html += `<div style="font-size:0.85rem;opacity:0.55;margin-bottom:4px">See the water levels around LA for the past 24 hours</div>`;
     const loadedStr = _stationsLoadedAt
       ? _stationsLoadedAt.toLocaleString("en-US", { weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit" })
       : "loading…";
@@ -597,9 +621,9 @@ function renderStatsPanel(watershedName, stations) {
     html += `<div style="opacity:0.5;font-size:0.8rem">No monitoring stations in this watershed</div>`;
   } else {
     const numbered = !!watershedName;
-    const thStyle  = (right) => `text-align:${right ? "right" : "left"};padding:3px ${right ? "0 3px 6px" : "6px 3px 6px 0"};border-bottom:1px solid rgba(0,0,0,0.12);font-size:0.68rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;opacity:0.45;white-space:nowrap`;
+    const thStyle  = (right) => `text-align:${right ? "right" : "left"};padding:3px ${right ? "0 3px 6px" : "6px 3px 6px 0"};border-bottom:1px solid rgba(0,0,0,0.12);font-size:0.83rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;opacity:0.45;white-space:nowrap`;
 
-    html += `<table style="width:100%;border-collapse:collapse;font-size:0.8rem;font-family:'Roboto Condensed',sans-serif">`;
+    html += `<table style="width:100%;border-collapse:collapse;font-size:0.95rem;font-family:'Roboto Condensed',sans-serif">`;
     html += `<thead><tr>`;
     if (numbered) html += `<th style="${thStyle(false)}">#</th>`;
     html += `<th style="${thStyle(false)}">Monitor</th>`;
@@ -622,7 +646,7 @@ function renderStatsPanel(watershedName, stations) {
       }
       html += `<td style="padding:4px 6px 4px 0;max-width:140px">` +
         `<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${p.name || ""}">${p.name || "—"}</div>` +
-        (p.note ? `<div style="font-size:0.75rem;color:#e57373;white-space:normal;line-height:1.3;margin-top:1px">⚠ ${p.note}</div>` : '') +
+        (p.note ? `<div style="font-size:0.9rem;color:#e57373;white-space:normal;line-height:1.3;margin-top:1px">⚠ ${p.note}</div>` : '') +
         `</td>`;
       html += `<td style="text-align:right;padding:4px 6px;font-family:'Roboto Mono',monospace;color:#1a7a6e;white-space:nowrap">${stage}</td>`;
       html += `<td style="text-align:right;padding:4px 0 4px 6px;font-family:'Roboto Mono',monospace;color:#1565c0;white-space:nowrap">${flow}</td>`;
@@ -781,3 +805,6 @@ map.on("style.load", () => {
   loadGenasysAlerts();
   if (activeMode === "streets") fetchRadarTimestamp();
 });
+
+// Safety valve: show enter button after 12 s even if NOAA APIs are slow
+setTimeout(heroReady, 12000);

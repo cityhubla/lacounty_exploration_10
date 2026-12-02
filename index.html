@@ -7,13 +7,34 @@
     <script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
     <link href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css" rel="stylesheet" />
     <script src="https://unpkg.com/flatgeobuf@3/dist/flatgeobuf-geojson.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-      href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Roboto+Mono:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Roboto+Mono:wght@400;700&display=block"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./map.css" />
   </head>
   <body>
+    <div id="hero">
+      <div id="hero-content">
+        <div id="hero-title">Where the Water Flows</div>
+        <img src="./whereTheWaterFlows-logo.png" id="hero-logo" alt="Where the Water Flows">
+        <div id="hero-columns">
+          <div class="hero-col">
+            <div class="hero-col-title">Follow<br>the Water</div>
+            <p class="hero-col-desc">Follow the journey of rainwater across our hillsides, along our streets, and through the hidden network of storm drains beneath our feet.</p>
+          </div>
+          <div class="hero-col">
+            <div class="hero-col-title">Follow<br>the Storm</div>
+            <p class="hero-col-desc">Keep track of rainfall, water levels, and flood alerts as conditions change across the city.</p>
+          </div>
+        </div>
+        <div id="hero-credit">An exploration by theworksLA</div>
+        <button id="hero-enter" onclick="window._heroEnter()" disabled>Loading…</button>
+      </div>
+    </div>
+
     <div id="app">
       <div id="app-header">
         <h1 id="title">WHERE THE WATER FLOWS</h1>
@@ -230,6 +251,46 @@
         <span class="sep">·</span>
         <a href="https://www.theworks.la">Made by Omar Ureta / theworksLA</a>
       </footer>
+    </div>
+
+    <div id="about-modal">
+      <div id="about-backdrop" onclick="window._toggleAbout()"></div>
+      <div id="about-card">
+        <button id="about-close" onclick="window._toggleAbout()">×</button>
+        <div id="about-header">
+          <div id="about-modal-title">Where the Water Flows</div>
+          <div id="about-modal-sub">An exploration by theworksLA</div>
+        </div>
+        <p class="about-body">Every drop of rain that falls on Los Angeles goes somewhere. This tool follows that journey — from hillsides and streets, through catch basins and storm drains, into concrete channels, and eventually out to the ocean.</p>
+        <p class="about-body">Two modes let you explore the system: <strong>On the Streets</strong> shows surface watersheds and how runoff drains across the landscape. <strong>Below the Streets</strong> reveals the hidden network of pipes and open channels that carry water underground.</p>
+        <div class="about-section-title">Data Sources</div>
+        <div class="about-sources">
+          <div class="about-source">
+            <div class="about-source-name">Water Levels</div>
+            <div class="about-source-desc">NOAA National Water Prediction Service — real-time gauge readings updated hourly</div>
+          </div>
+          <div class="about-source">
+            <div class="about-source-name">Rainfall Radar</div>
+            <div class="about-source-desc">NOAA MRMS (Multi-Radar/Multi-Sensor System) — base reflectivity composite</div>
+          </div>
+          <div class="about-source">
+            <div class="about-source-name">Flood Alerts</div>
+            <div class="about-source-desc">Genasys Emergency Management — active evacuation orders, warnings, and advisories</div>
+          </div>
+          <div class="about-source">
+            <div class="about-source-name">Flood Zones</div>
+            <div class="about-source-desc">FEMA National Flood Hazard Layer — special flood hazard areas and risk classifications</div>
+          </div>
+          <div class="about-source">
+            <div class="about-source-name">Storm Drain Network &amp; Channels</div>
+            <div class="about-source-desc">LA County Public Works / Water Resources — pipes, open channels, and catch basins</div>
+          </div>
+          <div class="about-source">
+            <div class="about-source-name">Watersheds</div>
+            <div class="about-source-desc">LA County Public Works — hydrologic watershed boundaries</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <script src="https://unpkg.com/pbf@3.2.1/dist/pbf.js"></script>
