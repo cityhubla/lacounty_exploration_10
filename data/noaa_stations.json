@@ -1,6 +1,7 @@
 [
   {
     "lid": "ALWC1",
+    "station_id": "F81D-R",
     "name": "Alhambra Wash at Klingerman",
     "latitude": 34.055556,
     "longitude": -118.086111,
@@ -8,6 +9,7 @@
   },
   {
     "lid": "ARAC1",
+    "station_id": "F317-R",
     "name": "Arcadia Wash at Grand",
     "latitude": 34.095833,
     "longitude": -118.033056,
@@ -22,6 +24,7 @@
   },
   {
     "lid": "BDDC1",
+    "station_id": "F120B-R",
     "name": "Big Dalton Dam",
     "latitude": 34.170278,
     "longitude": -117.809722,
@@ -36,6 +39,7 @@
   },
   {
     "lid": "BLNC1",
+    "station_id": "F38C-R",
     "name": "Ballona Creek at Sawtelle Blvd",
     "latitude": 33.99836,
     "longitude": -118.402318,
@@ -43,6 +47,7 @@
   },
   {
     "lid": "BQUC1",
+    "station_id": "F377B-R",
     "name": "Bouquet Canyon Creek",
     "latitude": 34.431111,
     "longitude": -118.599722,
@@ -50,6 +55,7 @@
   },
   {
     "lid": "BRQC1",
+    "station_id": "F394-R",
     "name": "Big Rock Creek near Valyermo",
     "latitude": 34.420833,
     "longitude": -117.838611,
@@ -57,6 +63,7 @@
   },
   {
     "lid": "BTJC1",
+    "station_id": "F168-R",
     "name": "Big Tujunga Dam",
     "latitude": 34.293056,
     "longitude": -118.183889,
@@ -64,6 +71,7 @@
   },
   {
     "lid": "CGSC1",
+    "station_id": "F209-R",
     "name": "Cogswell Dam",
     "latitude": 34.243611,
     "longitude": -117.963611,
@@ -71,6 +79,7 @@
   },
   {
     "lid": "CMGC1",
+    "station_id": "F37B-R",
     "name": "Compton Creek at Greenleaf",
     "latitude": 33.881667,
     "longitude": -118.224167,
@@ -78,6 +87,7 @@
   },
   {
     "lid": "DVLC1",
+    "station_id": "F277-R",
     "name": "Devils Gate Dam",
     "latitude": 34.185556,
     "longitude": -118.173611,
@@ -85,6 +95,7 @@
   },
   {
     "lid": "EATC1",
+    "station_id": "F271-R",
     "name": "Eaton Dam",
     "latitude": 34.168889,
     "longitude": -118.091111,
@@ -92,6 +103,7 @@
   },
   {
     "lid": "ETWC1",
+    "station_id": "F318-R",
     "name": "Eaton Wash at Loftus",
     "latitude": 34.074722,
     "longitude": -118.054722,
@@ -99,6 +111,7 @@
   },
   {
     "lid": "LAAC1",
+    "station_id": "F57C-R",
     "name": "Los Angeles River at Arroyo Seco",
     "latitude": 34.081111,
     "longitude": -118.226667,
@@ -106,6 +119,7 @@
   },
   {
     "lid": "LAWC1",
+    "station_id": "F319-R",
     "name": "Los Angeles River below Wardlow Rd",
     "latitude": 33.817222,
     "longitude": -118.205556,
@@ -113,6 +127,7 @@
   },
   {
     "lid": "LOFC1",
+    "station_id": "F34D-R",
     "name": "Los Angeles River at Firestone",
     "latitude": 33.949444,
     "longitude": -118.173056,
@@ -120,6 +135,7 @@
   },
   {
     "lid": "LRTC1",
+    "station_id": "F300-R",
     "name": "Los Angeles River at Tujunga Ave",
     "latitude": 34.141111,
     "longitude": -118.378333,
@@ -127,6 +143,7 @@
   },
   {
     "lid": "LVOC1",
+    "station_id": "F356-R",
     "name": "Live Oak Dam",
     "latitude": 34.133611,
     "longitude": -117.744167,
@@ -134,6 +151,7 @@
   },
   {
     "lid": "MBEC1",
+    "station_id": "F130-R",
     "name": "Malibu Creek below Cold Creek",
     "latitude": 34.077778,
     "longitude": -118.701944,
@@ -141,6 +159,7 @@
   },
   {
     "lid": "MNYC1",
+    "station_id": "F328B-R",
     "name": "Mint Canyon",
     "latitude": 34.446667,
     "longitude": -118.4275,
@@ -148,6 +167,7 @@
   },
   {
     "lid": "MSDC1",
+    "station_id": "U8-R",
     "name": "Morris Dam",
     "latitude": 34.175,
     "longitude": -117.880556,
@@ -155,6 +175,7 @@
   },
   {
     "lid": "PCDC1",
+    "station_id": "F118B-R",
     "name": "Pacoima Dam",
     "latitude": 34.33,
     "longitude": -118.399444,
@@ -162,6 +183,7 @@
   },
   {
     "lid": "PSDC1",
+    "station_id": "F40-R",
     "name": "Puddingstone Dam",
     "latitude": 34.090833,
     "longitude": -117.807778,
@@ -176,6 +198,7 @@
   },
   {
     "lid": "PVHC1",
+    "station_id": "F122-R",
     "name": "Pallet Creek",
     "latitude": 34.460556,
     "longitude": -117.931667,
@@ -183,6 +206,7 @@
   },
   {
     "lid": "RBOC1",
+    "station_id": "F82C-R",
     "name": "Rubio Wash at Glendon",
     "latitude": 34.073611,
     "longitude": -118.075833,
@@ -211,6 +235,7 @@
   },
   {
     "lid": "RHSC1",
+    "station_id": "F45B-R",
     "name": "Rio Hondo above Stewart and Gray Rd",
     "latitude": 33.946667,
     "longitude": -118.161944,
@@ -218,6 +243,7 @@
   },
   {
     "lid": "SDIC1",
+    "station_id": "F303-R",
     "name": "San Dimas Dam",
     "latitude": 34.152222,
     "longitude": -117.771389,
@@ -225,6 +251,7 @@
   },
   {
     "lid": "SFHC1",
+    "station_id": "E281-R",
     "name": "San Gabriel River below Santa Fe Dam",
     "latitude": 34.112222,
     "longitude": -117.968611,
@@ -232,6 +259,7 @@
   },
   {
     "lid": "SGGC1",
+    "station_id": "F42B-R",
     "name": "San Gabriel River at Spring Street",
     "latitude": 33.811944,
     "longitude": -118.090278,
@@ -239,6 +267,7 @@
   },
   {
     "lid": "SJSC1",
+    "station_id": "F312B-R",
     "name": "San Jose Creek",
     "latitude": 34.032222,
     "longitude": -118.010556,
@@ -246,6 +275,7 @@
   },
   {
     "lid": "SNIC1",
+    "station_id": "F119C-R",
     "name": "Santa Anita Dam",
     "latitude": 34.184167,
     "longitude": -118.02,
@@ -253,6 +283,7 @@
   },
   {
     "lid": "SRQC1",
+    "station_id": "G44B-R",
     "name": "San Gabriel River above Whittier Narrows",
     "latitude": 34.033333,
     "longitude": -118.037222,
@@ -260,6 +291,7 @@
   },
   {
     "lid": "SSGC1",
+    "station_id": "F263C-R",
     "name": "San Gabriel River at Parkway",
     "latitude": 34.012778,
     "longitude": -118.063611,
@@ -274,6 +306,7 @@
   },
   {
     "lid": "VDWC1",
+    "station_id": "F252-R",
     "name": "Verdugo Wash at Estrella Ave",
     "latitude": 34.156389,
     "longitude": -118.273056,
@@ -281,6 +314,7 @@
   },
   {
     "lid": "WCPC1",
+    "station_id": "F304-R",
     "name": "Walnut Creek",
     "latitude": 34.065,
     "longitude": -117.9125,

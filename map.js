@@ -15,10 +15,13 @@ let _watershedData       = null;
 let _bounceAnimFrame     = null;
 let _bounceKey           = null;
 let _antPathCancelers    = [];
-let _sparklineCache      = new Map();
-let _sparklineRenderGen  = 0;
-let _radarOn             = true;
-let _stationsLoadedAt    = null;
+let _sparklineCache        = new Map();
+let _sparklineRenderGen    = 0;
+let _popupRenderGen        = 0;
+let _radarOn               = true;
+let _stationsLoadedAt      = null;
+let _genasysData           = null;
+let _selectedStationCoords = null;
 
 let activeMode = "streets";
 
@@ -43,6 +46,9 @@ function setMode(mode) {
   document.querySelectorAll(".mode-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.mode === mode);
   });
+
+  const networkToggle = document.getElementById("network-toggle");
+  if (networkToggle) networkToggle.disabled = mode !== "below";
 
   map.setStyle(BASEMAPS[mode], { diff: false });
 }
@@ -70,6 +76,60 @@ async function loadFGB(url, sourceName) {
 function loadAll() {
   loadFGB("./data/major-channel-v2.fgb", "majorchannel");
   loadFGB("./data/countyBoundary.fgb", "countyboundary");
+}
+
+async function fetchRadarTimestamp() {
+  try {
+    const r = await fetch(
+      "https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows" +
+      "?SERVICE=WMS&REQUEST=GetCapabilities"
+    );
+    if (!r.ok) return;
+    const doc = new DOMParser().parseFromString(await r.text(), "text/xml");
+    const dimEl = [...doc.querySelectorAll("Dimension")]
+      .find(el => el.getAttribute("name")?.toLowerCase() === "time");
+    if (!dimEl) return;
+    const isoStr = dimEl.getAttribute("default") ||
+      dimEl.textContent.trim().split(",").pop().trim();
+    if (!isoStr) return;
+    const ts = new Date(isoStr);
+    if (isNaN(ts)) return;
+    const el = document.getElementById("radar-timestamp");
+    if (el) el.textContent = "as of " + ts.toLocaleString("en-US", {
+      month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+    });
+  } catch (err) {
+    console.warn("[Radar] timestamp fetch error:", err);
+  }
+}
+
+async function loadGenasysAlerts() {
+  const url =
+    "https://services.arcgis.com/RmCCgQtiZLDCtblq/ArcGIS/rest/services/" +
+    "Public_Emergency_Map_GENASYS_Alert_Warning_Area/FeatureServer/0/query" +
+    "?where=1%3D1&outFields=AlertReason%2CAlertMessage%2Cknown_as%2CIncidentNm%2CMapLabel%2Clast_update" +
+    "&f=geojson&outSR=4326";
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status);
+    _genasysData = await r.json();
+    if (map.getSource("genasys-alerts"))
+      map.getSource("genasys-alerts").setData(_genasysData);
+    const timestamps = _genasysData.features
+      .map(f => f.properties.last_update)
+      .filter(v => v != null)
+      .map(v => typeof v === "number" ? v : Date.parse(v))
+      .filter(v => !isNaN(v));
+    const el = document.getElementById("genasys-timestamp");
+    if (el && timestamps.length) {
+      const latest = new Date(Math.max(...timestamps));
+      el.textContent = "Updated " + latest.toLocaleString("en-US", {
+        month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+      });
+    }
+  } catch (err) {
+    console.warn("[Genasys] load error:", err);
+  }
 }
 
 async function loadWatershed() {
@@ -118,8 +178,8 @@ async function loadNoaaStations() {
       // Drop stale gauges
       if (now - new Date(obs.validTime).getTime() > MS_24H) continue;
 
-      const stageFt  = obs.primary  != null && obs.primary  > -900 ? obs.primary        : null;
-      const flowKcfs = obs.secondary != null && obs.secondary > -900 ? obs.secondary      : null;
+      const stageFt  = obs.primary  != null && obs.primary  > -900 ? obs.primary   : null;
+      const flowKcfs = obs.secondary != null && obs.secondary > -900 ? obs.secondary : null;
 
       const cat = g.flood?.categories ?? {};
       const floodVal = (v) => (v != null && v > -9000) ? v : null;
@@ -131,6 +191,7 @@ async function loadNoaaStations() {
           id:             g.lid,
           name:           g.name,
           note:           stations[i].note || "",
+          station_id:     stations[i].station_id || null,
           stage_ft:       stageFt,
           flow_cfs:       flowKcfs != null ? flowKcfs * 1000 : null,
           updated:        obs.validTime,
@@ -160,9 +221,12 @@ async function loadNoaaStations() {
   }
 }
 
-function showStationPopup(p, coords) {
+// ── Station detail popup ─────────────────────────────────────
+
+function showStationPanel(p) {
+  const gen = ++_popupRenderGen;
   const fmt = {
-    stage: (v) => v != null ? `${Number(v).toFixed(2)} ft`  : "—",
+    stage: (v) => v != null ? `${Number(v).toFixed(2)} ft` : "—",
     flow:  (v) => v != null ? `${Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 })} cfs` : "—",
   };
 
@@ -173,64 +237,151 @@ function showStationPopup(p, coords) {
       })
     : "—";
 
-  const floodBadge = p.flood_category && p.flood_category !== "no_flooding"
-    ? `<div style="color:#e57373;margin-top:2px;font-size:11px">⚠ ${p.flood_category.replace(/_/g, " ")}</div>` : "";
-
   const categories = [
     { label: "Action",   stage: p.fs_action_stage,   flow: p.fs_action_flow   },
     { label: "Minor",    stage: p.fs_minor_stage,     flow: p.fs_minor_flow    },
     { label: "Moderate", stage: p.fs_moderate_stage,  flow: p.fs_moderate_flow },
     { label: "Major",    stage: p.fs_major_stage,     flow: p.fs_major_flow    },
   ];
+  const hasFlood = categories.some(c => c.stage != null || c.flow != null);
 
-  const floodRows = categories.map(({ label, stage, flow }) => {
-    const active = curStage != null && stage != null && curStage >= stage;
-    const color  = active ? "#e57373" : "#888";
-    return `<tr>` +
-      `<td style="padding:1px 6px 1px 0;color:${color};white-space:nowrap">${label}</td>` +
-      `<td style="text-align:right;padding:1px 6px;color:${active ? "#e57373" : "#444"}">${fmt.stage(stage)}</td>` +
-      `<td style="text-align:right;padding:1px 0;color:${active ? "#e57373" : "#888"}">${fmt.flow(flow)}</td>` +
-      `</tr>`;
-  }).join("");
+  const floodCells = categories
+    .filter(c => c.stage != null || c.flow != null)
+    .map(({ label, stage, flow }) => {
+      const active = curStage != null && stage != null && curStage >= stage;
+      const ink = active ? "#e57373" : "rgba(0,0,0,0.45)";
+      return `<span style="font-size:0.75rem;color:${ink}">` +
+        `${label}` +
+        (stage != null ? ` <span style="font-family:'Roboto Mono',monospace;color:${active ? "#e57373" : "#1a7a6e"}">${fmt.stage(stage)}</span>` : '') +
+        (flow  != null ? ` <span style="font-family:'Roboto Mono',monospace;color:${active ? "#e57373" : "#1565c0"}">${fmt.flow(flow)}</span>` : '') +
+        `</span>`;
+    }).join(`<span style="color:rgba(0,0,0,0.2);margin:0 8px">·</span>`);
 
-  new maplibregl.Popup({ maxWidth: "260px" })
-    .setLngLat(coords)
-    .setHTML(
-      `<div style="font-family:'Roboto Mono',monospace;font-size:12px;line-height:1.5">` +
-        `<strong style="font-size:13px;display:block;margin-bottom:3px">${p.name}</strong>` +
-        (p.note ? `<div style="color:#e57373;font-size:12px;margin-bottom:4px">⚠ ${p.note}</div>` : '') +
-        `<span style="color:#666">Stage:</span> ${fmt.stage(curStage)}<br>` +
-        `<span style="color:#666">Flow:</span>  ${fmt.flow(p.flow_cfs != null && p.flow_cfs !== "" ? p.flow_cfs : null)}` +
-        floodBadge +
-        `<div style="margin-top:7px;border-top:1px solid #e0e0e0;padding-top:5px">` +
-          `<div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:3px">Flood Stages</div>` +
-          `<table style="width:100%;border-collapse:collapse;font-size:11px">` +
-            `<thead><tr>` +
-              `<th style="text-align:left;font-weight:400;color:#aaa;padding-bottom:2px"></th>` +
-              `<th style="text-align:right;font-weight:400;color:#aaa;padding-bottom:2px">Stage</th>` +
-              `<th style="text-align:right;font-weight:400;color:#aaa;padding-bottom:2px;padding-left:6px">Flow</th>` +
-            `</tr></thead>` +
-            `<tbody>${floodRows}</tbody>` +
-          `</table>` +
+  const lbl = (t) =>
+    `<div style="font-size:0.62rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:rgba(0,0,0,0.35);margin-bottom:2px">${t}</div>`;
+
+  const placeholderSVG =
+    `<svg width="38" height="30" viewBox="0 0 38 30" fill="none">` +
+    `<path d="M1 29V12Q19 2 37 12V29" stroke="#b8c4cc" stroke-width="1.5" fill="none"/>` +
+    `<line x1="1" y1="29" x2="37" y2="29" stroke="#b8c4cc" stroke-width="1.5"/>` +
+    `<path d="M1 22Q19 17 37 22" stroke="#2b8cbe" stroke-width="1.2" fill="none" opacity="0.5"/>` +
+    `</svg>`;
+  const thumbBoxStyle =
+    `width:80px;height:60px;flex-shrink:0;border-radius:4px;` +
+    `border:1px solid rgba(0,0,0,0.08);background:#eef2f5;overflow:hidden;` +
+    `display:flex;align-items:center;justify-content:center`;
+  const thumb =
+    `<div style="${thumbBoxStyle}">` +
+      (p.station_id
+        ? `<img src="./data/cross_sections/${p.station_id}.gif" ` +
+          `style="width:100%;height:100%;object-fit:contain;cursor:pointer" ` +
+          `onclick="window._openCrossSection(this.src)" ` +
+          `onerror="this.style.display='none';this.nextElementSibling.style.display='flex';this.onclick=null;this.style.cursor='default'">`
+        : '') +
+      `<div style="display:${p.station_id ? 'none' : 'flex'};align-items:center;justify-content:center;width:100%;height:100%">` +
+        placeholderSVG +
+      `</div>` +
+    `</div>`;
+
+  const popup = document.getElementById("station-detail-popup");
+  popup.innerHTML =
+    `<button class="popup-close" onclick="window.closeStationPopup()">×</button>` +
+
+    // Row 1: thumbnail · name · stage · flow
+    `<div style="display:flex;gap:14px;align-items:center">` +
+      thumb +
+      `<div style="display:flex;gap:18px;align-items:flex-end;flex:1;min-width:0">` +
+        `<div style="flex:1;min-width:0">` +
+          lbl("Flow Station") +
+          `<div style="font-size:1rem;font-weight:700;line-height:1.1">${p.name || "—"}</div>` +
+          (p.note ? `<div style="color:#e57373;font-size:0.72rem;margin-top:2px">⚠ ${p.note}</div>` : '') +
+          (p.flood_category && p.flood_category !== "no_flooding"
+            ? `<div style="color:#e57373;font-size:0.68rem;text-transform:uppercase;letter-spacing:0.04em;margin-top:1px">⚠ ${p.flood_category.replace(/_/g, " ")}</div>` : '') +
         `</div>` +
-        `<div style="color:#aaa;font-size:10px;margin-top:6px">as of ${updated}</div>` +
-        `<a href="https://water.noaa.gov/gauges/${p.id}" ` +
-          `target="_blank" style="color:#2b8cbe;font-size:11px">NOAA gauge page ↗</a>` +
-        `<button onclick="window._monitorExport('${p.id}')" ` +
-          `style="display:block;width:100%;margin-top:8px;padding:6px;background:#1565c0;` +
-          `color:#fff;border:none;border-radius:3px;font-family:'Roboto Mono',monospace;` +
-          `font-size:11px;cursor:pointer;letter-spacing:0.04em">Export Graphic</button>` +
-      `</div>`
-    )
-    .addTo(map);
+        `<div>` + lbl("Stage") +
+          `<div style="font-size:1.3rem;font-weight:700;font-family:'Roboto Mono',monospace;color:#1a7a6e">${fmt.stage(curStage)}</div>` +
+        `</div>` +
+        `<div>` + lbl("Flow") +
+          `<div style="font-size:1.3rem;font-weight:700;font-family:'Roboto Mono',monospace;color:#1565c0">${fmt.flow(p.flow_cfs != null && p.flow_cfs !== "" ? p.flow_cfs : null)}</div>` +
+        `</div>` +
+      `</div>` +
+    `</div>` +
+
+    // Row 2: sparkline
+    `<div>` +
+      lbl("24-hr Stage") +
+      `<div data-sparkline-popup="${p.id || ''}"></div>` +
+    `</div>` +
+
+    // Row 3: flood stages
+    (hasFlood
+      ? `<div>` + lbl("Flood Stages") +
+          `<div style="display:flex;align-items:baseline;flex-wrap:wrap">${floodCells}</div>` +
+        `</div>` : '') +
+
+    // Row 4: NOAA link
+    `<div>` +
+      `<a href="https://water.noaa.gov/gauges/${p.id}" target="_blank" style="color:#2b8cbe;font-size:0.78rem">NOAA gauge ↗</a>` +
+      `<span style="font-size:0.65rem;color:rgba(0,0,0,0.35);margin-left:10px">as of ${updated}</span>` +
+    `</div>`;
+
+  popup.classList.add("visible");
+
+  const stationFeature = _flowStationsData?.features.find(f => f.properties.id === p.id);
+  if (stationFeature) {
+    _selectedStationCoords = stationFeature.geometry.coordinates;
+    startBounce(_selectedStationCoords);
+  }
+
+  fetchSparkline(p.id).then(result => {
+    if (_popupRenderGen !== gen) return;
+    const el = popup.querySelector(`[data-sparkline-popup="${p.id}"]`);
+    if (el) el.innerHTML = sparklinePopupHTML(result?.values, result?.times);
+  });
 }
+
+window.closeStationPopup = function () {
+  window._closeCrossSection();
+  const popup = document.getElementById("station-detail-popup");
+  if (popup) popup.classList.remove("visible");
+  _selectedStationCoords = null;
+  stopBounce();
+};
+
+window._openCrossSection = function (src) {
+  const lightbox = document.getElementById("cross-section-lightbox");
+  const img      = document.getElementById("csl-img");
+  const card     = document.getElementById("csl-card");
+  const panel    = document.getElementById("station-detail-popup");
+  const mapCard  = document.getElementById("map-card");
+
+  img.src = src;
+
+  const panelH  = panel.offsetHeight || 0;
+  const mapH    = mapCard.offsetHeight || 400;
+  const maxH    = mapH - panelH - 24;
+  const maxW    = mapCard.offsetWidth  - 32;
+
+  card.style.bottom    = (panelH + 8) + "px";
+  card.style.maxHeight = maxH + "px";
+  card.style.maxWidth  = maxW + "px";
+  img.style.maxHeight  = maxH + "px";
+  img.style.maxWidth   = maxW + "px";
+
+  lightbox.classList.add("visible");
+};
+
+window._closeCrossSection = function () {
+  document.getElementById("cross-section-lightbox")?.classList.remove("visible");
+};
+
+window._toggleAbout = function () {
+  // TODO: wire up about panel
+};
 
 function onFlowStationClick(e) {
   if (!e.features.length) return;
-  showStationPopup(
-    e.features[0].properties,
-    e.features[0].geometry.coordinates.slice(),
-  );
+  showStationPanel(e.features[0].properties);
 }
 
 // ── Bounce animation ─────────────────────────────────────────
@@ -306,17 +457,19 @@ function stopAntPath() {
   _antPathCancelers = [];
 }
 
+// ── Sparklines ───────────────────────────────────────────────
+
 async function fetchSparkline(lid) {
   if (_sparklineCache.has(lid)) return _sparklineCache.get(lid);
   try {
     const r = await fetch(`https://api.water.noaa.gov/nwps/v1/gauges/${lid}/stageflow?series=obs&duration=PT24H`);
     if (!r.ok) { _sparklineCache.set(lid, null); return null; }
     const raw = (await r.json()).observed?.data ?? [];
-    const values = raw
-      .filter(d => d.primary != null && d.primary > -900
-                && new Date(d.validTime).getUTCMinutes() === 0)
-      .map(d => d.primary);
-    const result = values.length >= 2 ? values : null;
+    const filtered = raw.filter(d => d.primary != null && d.primary > -900
+                                  && new Date(d.validTime).getUTCMinutes() === 0);
+    const result = filtered.length >= 2
+      ? { values: filtered.map(d => d.primary), times: filtered.map(d => d.validTime) }
+      : null;
     _sparklineCache.set(lid, result);
     return result;
   } catch {
@@ -327,7 +480,7 @@ async function fetchSparkline(lid) {
 
 function sparklineSVG(values) {
   if (!values || values.length < 2) return '';
-  const W = 200, H = 22, pad = 2;
+  const W = 200, H = 26, pad = 2;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const range = max - min || 0.001;
@@ -337,174 +490,28 @@ function sparklineSVG(values) {
   ).join(' ');
   const area = `${pad},${H - pad} ${pts} ${(W - pad).toFixed(1)},${H - pad}`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="display:block">` +
-    `<polygon points="${area}" fill="#1a7a6e" fill-opacity="0.15"/>` +
-    `<polyline points="${pts}" fill="none" stroke="#1a7a6e" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<polygon points="${area}" fill="#2b8cbe" fill-opacity="0.15"/>` +
+    `<polyline points="${pts}" fill="none" stroke="#206c92" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>` +
     `</svg>`;
 }
 
-function drawSparklineCanvas(ctx, values, x, y, w, h) {
-  if (!values || values.length < 2) return;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = max - min || 0.001;
-  const pts = values.map((v, i) => ({
-    x: x + (i / (values.length - 1)) * w,
-    y: y + h - 4 - ((v - min) / range) * (h - 8),
-  }));
-  ctx.beginPath();
-  ctx.moveTo(pts[0].x, y + h);
-  for (const pt of pts) ctx.lineTo(pt.x, pt.y);
-  ctx.lineTo(pts[pts.length - 1].x, y + h);
-  ctx.closePath();
-  ctx.fillStyle = "rgba(77,208,196,0.18)";
-  ctx.fill();
-  ctx.beginPath();
-  for (let i = 0; i < pts.length; i++)
-    i === 0 ? ctx.moveTo(pts[i].x, pts[i].y) : ctx.lineTo(pts[i].x, pts[i].y);
-  ctx.strokeStyle = "#4dd0c4";
-  ctx.lineWidth = 4;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  ctx.stroke();
+function sparklinePopupHTML(values, times) {
+  if (!values || values.length < 2) return '';
+  const fracs = [0, 0.25, 0.5, 0.75, 1.0];
+  const labels = `<div style="display:flex;justify-content:space-between;font-size:0.6rem;opacity:0.35;margin-top:3px;font-family:'Roboto Mono',monospace">` +
+    fracs.map(frac => {
+      if (!times) return `<span></span>`;
+      const idx = Math.round(frac * (times.length - 1));
+      const label = frac === 1.0 ? "now"
+        : new Date(times[idx]).toLocaleString("en-US", { hour: "numeric", hour12: true })
+            .toLowerCase().replace(/ /g, "");
+      return `<span>${label}</span>`;
+    }).join("") +
+    `</div>`;
+  return sparklineSVG(values) + labels;
 }
 
-async function createMonitorGraphic(feat) {
-  const p        = feat.properties;
-  const ptCoords = feat.geometry.coordinates;
-  const SIZE = 1080;
-  const PAD  = 54;
-  await document.fonts.ready;
-
-  // Find containing watershed
-  let watershedName = "", watershedPoly = null;
-  if (_watershedData) {
-    for (const wf of _watershedData.features) {
-      if (turf.booleanPointInPolygon(ptCoords, wf)) {
-        watershedName = wf.properties.WATERSHD || "";
-        watershedPoly = wf;
-        break;
-      }
-    }
-  }
-
-  // Temporarily show only this station + fit map to watershed
-  if (map.getSource("flow-stations"))
-    map.getSource("flow-stations").setData({ type: "FeatureCollection", features: [feat] });
-  if (map.getSource("watershed-stations"))
-    map.getSource("watershed-stations").setData({ type: "FeatureCollection", features: [] });
-
-  if (watershedPoly) {
-    map.fitBounds(turf.bbox(watershedPoly), { padding: 60, animate: false });
-  } else {
-    map.easeTo({ center: ptCoords, zoom: 12, animate: false });
-  }
-  map.triggerRepaint();
-  await new Promise(r => map.once("idle", r));
-
-  // Capture map
-  const mapCanvas = map.getCanvas();
-  const out = document.createElement("canvas");
-  out.width = out.height = SIZE;
-  const ctx = out.getContext("2d");
-  const mw = mapCanvas.width, mh = mapCanvas.height;
-  const side = Math.min(mw, mh);
-  ctx.drawImage(mapCanvas, (mw - side) / 2, (mh - side) / 2, side, side, 0, 0, SIZE, SIZE);
-
-  // Restore full stations
-  if (map.getSource("flow-stations") && _flowStationsData)
-    map.getSource("flow-stations").setData(_flowStationsData);
-
-  // Dark gradient overlay from ~46% down
-  const gradY = SIZE * 0.46;
-  const grad  = ctx.createLinearGradient(0, gradY, 0, SIZE);
-  grad.addColorStop(0,    "rgba(0,0,0,0)");
-  grad.addColorStop(0.25, "rgba(0,0,0,0.80)");
-  grad.addColorStop(1,    "rgba(0,0,0,0.92)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, gradY, SIZE, SIZE - gradY);
-
-  ctx.textBaseline = "alphabetic";
-  ctx.textAlign    = "left";
-  const stageVal = p.stage_ft != null ? Number(p.stage_ft).toFixed(2) : null;
-  let y = Math.round(SIZE * 0.60);
-
-  // Monitor name
-  ctx.font      = `bold 50px "Roboto Condensed", sans-serif`;
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(p.name, PAD, y);
-
-  // "inside the [watershed] watershed"
-  y += 56;
-  if (watershedName) {
-    ctx.font = `30px "Roboto Condensed", sans-serif`;
-    const pre = "inside the ", suf = " watershed";
-    ctx.fillStyle = "rgba(255,255,255,0.72)";
-    ctx.fillText(pre, PAD, y);
-    const preW = ctx.measureText(pre).width;
-    ctx.fillStyle = "#4dd0c4";
-    ctx.fillText(watershedName, PAD + preW, y);
-    const wsW = ctx.measureText(watershedName).width;
-    ctx.fillStyle = "rgba(255,255,255,0.72)";
-    ctx.fillText(suf, PAD + preW + wsW, y);
-  }
-
-  // "is [X.XX] feet at this time"
-  y += 42;
-  ctx.font = `30px "Roboto Condensed", sans-serif`;
-  if (stageVal) {
-    const pre = "is ", suf = " feet at this time";
-    ctx.fillStyle = "rgba(255,255,255,0.72)";
-    ctx.fillText(pre, PAD, y);
-    const preW = ctx.measureText(pre).width;
-    ctx.fillStyle = "#4dd0c4";
-    ctx.fillText(`${stageVal}`, PAD + preW, y);
-    const numW = ctx.measureText(`${stageVal}`).width;
-    ctx.fillStyle = "rgba(255,255,255,0.72)";
-    ctx.fillText(suf, PAD + preW + numW, y);
-  } else {
-    ctx.fillStyle = "rgba(255,255,255,0.5)";
-    ctx.fillText("no reading at this time", PAD, y);
-  }
-
-  // Sparkline
-  y += 48;
-  const sparkVals = _sparklineCache.get(p.id);
-  if (sparkVals && sparkVals.length >= 2) {
-    ctx.font      = `18px "Roboto Condensed", sans-serif`;
-    ctx.fillStyle = "rgba(255,255,255,0.32)";
-    ctx.fillText("24-HOUR STAGE", PAD, y);
-    y += 16;
-    drawSparklineCanvas(ctx, sparkVals, PAD, y, SIZE - PAD * 2, 100);
-    y += 108;
-  } else {
-    y += 20;
-  }
-
-  // "DRAINS TO OCEAN"
-  y += 24;
-  ctx.font      = `bold 60px "Roboto Condensed", sans-serif`;
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText("DRAINS TO OCEAN", PAD, y);
-
-  // Credit
-  y += 38;
-  ctx.font      = `22px "Roboto Condensed", sans-serif`;
-  ctx.fillStyle = "rgba(255,255,255,0.35)";
-  ctx.fillText("theworks.la", PAD, y);
-
-  out.toBlob(blob => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${p.id}.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  }, "image/png");
-}
-
-window._monitorExport = async (lid) => {
-  const feat = _flowStationsData?.features.find(f => f.properties.id === lid);
-  if (feat) await createMonitorGraphic(feat);
-};
+// ── Watershed mask ───────────────────────────────────────────
 
 function updateWatershedMask(polygon) {
   if (!map.getSource("watershed-mask")) return;
@@ -520,60 +527,64 @@ function updateWatershedMask(polygon) {
 
 // ── Stats panel ──────────────────────────────────────────────
 
-function radarLegendHTML() {
-  const checked = _radarOn ? "checked" : "";
-  return `
-  <div style="padding:10px 14px 8px;border-bottom:1px solid rgba(0,0,0,0.1)">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-      <div style="font-size:0.9rem;font-weight:700">Is it raining?</div>
-      <label class="toggle-switch" style="margin-left:10px;flex-shrink:0">
-        <input type="checkbox" ${checked} onchange="window._toggleRadar(this)">
-        <span class="toggle-track"></span>
-      </label>
-    </div>
-    <div style="height:10px;border-radius:3px;background:linear-gradient(to right,
-      transparent 0%,
-      #0066ff 8%,
-      #00aaff 18%,
-      #00cc44 30%,
-      #aadd00 42%,
-      #ffee00 52%,
-      #ff8800 62%,
-      #ff2200 72%,
-      #cc00bb 83%,
-      #ffffff 100%)">
-    </div>
-    <div style="display:flex;justify-content:space-between;font-size:0.6rem;opacity:0.45;margin-top:3px;font-family:'Roboto Mono',monospace">
-      <span>None</span><span>Light</span><span>Moderate</span><span>Heavy</span><span>Extreme</span>
-    </div>
-    <div style="font-size:0.6rem;opacity:0.35;margin-top:5px;font-family:'Roboto Mono',monospace">NOAA MRMS · Base Reflectivity</div>
-  </div>`;
-}
-
 window._toggleRadar = function (cb) {
   _radarOn = cb.checked;
   if (map.getLayer("radar"))
     map.setLayoutProperty("radar", "visibility", _radarOn ? "visible" : "none");
+  const key = document.getElementById("radar-key");
+  if (key) key.style.display = _radarOn ? "" : "none";
 };
+
+window._toggleLayerGroup = function (cb) {
+  const ids = (cb.dataset.layers || "").split(" ").filter(Boolean);
+  const vis = cb.checked ? "visible" : "none";
+  ids.forEach(id => { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", vis); });
+  const keyEl = cb.dataset.key ? document.getElementById(cb.dataset.key) : null;
+  if (keyEl) keyEl.style.display = cb.checked ? "" : "none";
+};
+
+window._toggleNetworkLayers = function (cb) {
+  const vis = cb.checked ? "visible" : "none";
+  // Streets mode: animated SDN flow layers
+  ["sdn-flow-base", "sdn-flow-antpath", "sdn-arrows"].forEach(id => {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", vis);
+  });
+  // Below mode: GravityMain pipe and open-channel layers (IDs contain spaces)
+  ["GravityMain 100", "GravityMain 50-100", "GravityMain 0-50", "GravityMain NODATA",
+   "OpenChannel-100", "OpenChannel copy"].forEach(id => {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", vis);
+  });
+  const keyEl = document.getElementById("storm-drain-key");
+  if (keyEl) keyEl.style.display = cb.checked ? "" : "none";
+};
+
+// Tab switching
+document.querySelectorAll(".stats-tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".stats-tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".stats-tab-pane").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.pane).classList.add("active");
+  });
+});
 
 function renderStatsPanel(watershedName, stations) {
   const gen   = ++_sparklineRenderGen;
-  const panel = document.getElementById("stats-panel");
+  const panel = document.getElementById("stats-content");
   const rows  = stations ?? [];
 
   if (!watershedName && rows.length === 0) {
-    panel.innerHTML = radarLegendHTML() +
-      `<div class="stats-empty" style="flex:1"><span class="placeholder-label">click a watershed to filter</span></div>`;
+    panel.innerHTML = `<div class="stats-empty" style="flex:1"><span class="placeholder-label">click a watershed to filter</span></div>`;
     return;
   }
 
-  let html = radarLegendHTML() + `<div style="padding:10px 14px">`;
+  let html = `<div style="padding:10px 14px">`;
 
   if (watershedName) {
     html += `<div class="placeholder-label" style="margin-bottom:2px">Watershed</div>`;
     html += `<div style="font-size:0.9rem;font-weight:700;margin-bottom:10px">${watershedName}</div>`;
   } else {
-    html += `<div style="font-size:0.9rem;font-weight:700;margin-bottom:2px">How are our waterways doing?</div>`;
+    html += `<div style="font-size:1.2rem;font-weight:700;margin-bottom:2px">How are our waterways doing?</div>`;
     html += `<div style="font-size:0.78rem;opacity:0.55;margin-bottom:4px">See the water levels around LA for the past 24 hours</div>`;
     const loadedStr = _stationsLoadedAt
       ? _stationsLoadedAt.toLocaleString("en-US", { weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit" })
@@ -627,476 +638,30 @@ function renderStatsPanel(watershedName, stations) {
   panel.innerHTML = html;
   for (const f of rows) {
     const lid = f.properties.id;
-    fetchSparkline(lid).then(values => {
+    fetchSparkline(lid).then(result => {
       if (_sparklineRenderGen !== gen) return;
       const el = panel.querySelector(`[data-sparkline="${lid}"]`);
-      if (el) el.innerHTML = sparklineSVG(values);
+      if (el) el.innerHTML = sparklineSVG(result?.values);
     });
   }
 }
-
-// ── Sources & layers re-added on every style load ────────────
-
-function setupCustomLayers() {
-  // Watershed basins — streets mode only, rendered beneath all drain layers
-  if (activeMode === "streets") {
-    map.addSource("watershed", {
-      type: "geojson",
-      data: { type: "FeatureCollection", features: [] },
-      generateId: true,
-    });
-    map.addLayer({
-      id: "watershed-fill",
-      type: "fill",
-      source: "watershed",
-      paint: { "fill-color": "#212121", "fill-opacity": 0.0 },
-    });
-  }
-
-  // NOAA MRMS radar — streets mode only, sits beneath network lines
-  if (activeMode === "streets") {
-    map.addSource("radar", {
-      type: "raster",
-      tiles: [
-        "https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows" +
-        "?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap" +
-        "&LAYERS=conus_bref_qcd" +
-        "&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&SRS=EPSG:3857" +
-        "&FORMAT=image/png&TRANSPARENT=TRUE",
-      ],
-      tileSize: 256,
-      attribution: "NOAA MRMS Radar",
-    });
-    map.addLayer({
-      id: "radar",
-      type: "raster",
-      source: "radar",
-      layout: { "visibility": _radarOn ? "visible" : "none" },
-      paint: {
-        "raster-opacity":        0.5,
-        "raster-saturation":     -0.25,
-        // "raster-brightness-min": 1,
-        // "raster-brightness-max": 1,
-      },
-    });
-  }
-
-  // Watershed mask — dims pipes/features outside the selected watershed (both modes)
-  map.addSource("watershed-mask", {
-    type: "geojson",
-    data: { type: "FeatureCollection", features: [] },
-  });
-  map.addLayer({
-    id: "watershed-mask",
-    type: "fill",
-    source: "watershed-mask",
-    paint: {
-      "fill-color": "#000000",
-      "fill-opacity": 0.45,
-    },
-  });
-
-  // Watershed hover/select overlay — added ABOVE the mask so highlights remain visible
-  if (activeMode === "streets") {
-    map.addLayer({
-      id: "watershed-hover",
-      type: "fill",
-      source: "watershed",
-      paint: {
-        "fill-color": "#212121",
-        "fill-opacity": ["case",
-          ["boolean", ["feature-state", "selected"], false], 0.16,
-          ["boolean", ["feature-state", "hover"],    false], 0.08,
-          0,
-        ],
-      },
-    });
-  } else {
-    // Below mode: watershed source comes from style.json; add a companion layer above the mask
-    map.addLayer({
-      id: "watershed-hover-top",
-      type: "fill",
-      source: "watershed",
-      paint: {
-        "fill-color": "#ffffff",
-        "fill-opacity": ["case",
-          ["boolean", ["feature-state", "hover"], false], 0.07,
-          0,
-        ],
-      },
-    });
-  }
-
-  // County boundary — always shown; source/layer may already exist in below-mode style.json
-  if (!map.getSource("countyboundary")) {
-    map.addSource("countyboundary", {
-      type: "geojson",
-      data: { type: "FeatureCollection", features: [] },
-    });
-  }
-  if (!map.getLayer("county-boundary")) {
-    map.addLayer({
-      id: "county-boundary",
-      type: "line",
-      source: "countyboundary",
-      paint: {
-        "line-color": "#000000",
-        "line-width": 1.5,
-      },
-    });
-  }
-
-  // Major channels — streets mode only, drawn beneath flow station circles
-  if (activeMode === "streets") {
-    map.addSource("majorchannel", {
-      type: "geojson",
-      data: { type: "FeatureCollection", features: [] },
-    });
-    map.addLayer({
-      id: "major-channel-base",
-      type: "line",
-      source: "majorchannel",
-      paint: {
-        "line-color": "#2b8cbe",
-        "line-width": { "base": 1, "stops": [[9, 1], [12, 5]] },
-        "line-opacity": 1,
-      },
-    });
-    map.addLayer({
-      id: "major-channel",
-      type: "line",
-      source: "majorchannel",
-      layout: {
-        "line-cap": "round",
-      },
-      paint: {
-        "line-color": "#f5f5f5",
-        "line-width": { "base": 1, "stops": [[9, 1], [12, 5]] },
-        "line-dasharray": [0, 6],
-        "line-blur": 2
-      },
-    });
-    animateAntPath("major-channel", { speed: 4, dash: 0.5, gap: 6 });
-    map.addLayer({
-      id: "major-channel-labels",
-      type: "symbol",
-      source: "majorchannel",
-      filter: ["all", ["has", "NAME1_"], ["!=", ["get", "NAME1_"], ""]],
-      layout: {
-        "symbol-placement": "line",
-        "symbol-spacing": 300,
-        "text-field": ["get", "NAME1_"],
-        "text-font": ["Noto Sans Regular"],
-        "text-size": 11,
-        "text-max-angle": 30,
-        "text-rotation-alignment": "map",
-        "text-pitch-alignment": "viewport",
-        "text-keep-upright": true,
-        "text-padding": 2,
-      },
-      paint: {
-        "text-color": "#1565c0",
-        "text-halo-color": "#ffffff",
-        "text-halo-width": 1.5,
-      },
-    });
-
-    // Arrow direction symbols — decoded directly from PMTiles, bypassing MapLibre's MVT worker
-    const sz  = 12;
-    const cvs = document.createElement("canvas");
-    cvs.width = sz; cvs.height = sz;
-    const ctx = cvs.getContext("2d");
-    ctx.fillStyle = "#1565c0";
-    ctx.beginPath();
-    ctx.moveTo(sz, sz / 2); ctx.lineTo(0, 0); ctx.lineTo(0, sz);
-    ctx.closePath(); ctx.fill();
-    map.addImage("sdn-arrow", ctx.getImageData(0, 0, sz, sz));
-
-    map.addSource("sdn-arrows", {
-      type: "geojson",
-      data: { type: "FeatureCollection", features: [] },
-    });
-    map.addLayer({
-      id: "sdn-flow-base",
-      type: "line",
-      source: "sdn-arrows",
-      minzoom: 13,
-      paint: {
-        "line-color": "#2b8cbe",
-        "line-width": { "base": 1, "stops": [[13, 1], [16, 3]] },
-        "line-opacity": 0.0,
-      },
-    });
-    map.addLayer({
-      id: "sdn-flow-antpath",
-      type: "line",
-      source: "sdn-arrows",
-      minzoom: 13,
-      layout: { "line-cap": "round" },
-      paint: {
-        "line-color": "#2b8cbe",
-        "line-width": { "base": 1, "stops": [[13, 2], [16, 3]] },
-        "line-dasharray": [0, 6],
-      },
-    });
-    animateAntPath("sdn-flow-antpath", { speed: 1, dash: 0.5, gap: 6 });
-    map.addLayer({
-      id: "sdn-arrows",
-      type: "symbol",
-      source: "sdn-arrows",
-      layout: {
-        "visibility": "none",
-        "symbol-placement": "line",
-        "symbol-spacing": 60,
-        "icon-image": "sdn-arrow",
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 10, 0.4, 14, 0.8],
-        "icon-allow-overlap": false,
-        "icon-rotation-alignment": "map",
-        "icon-pitch-alignment": "map",
-      },
-    });
-    loadSdnDirect();
-
-    map.addSource("catchbasin", {
-      type: "vector",
-      url: "pmtiles://./data/catchbasin-v2.pmtiles",
-    });
-    map.addLayer({
-      id: "catchbasin",
-      type: "circle",
-      source: "catchbasin",
-      "source-layer": "catchbasin-v1",
-      minzoom: 14,
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 2, 16, 5],
-        "circle-color": "#74c0e8",
-        "circle-opacity": 0.7,
-        "circle-stroke-width": 1,
-        "circle-stroke-color": "#2b8cbe",
-        "circle-stroke-opacity": 0.9,
-      },
-    });
-  }
-
-  // Flow monitoring stations — always shown
-  map.addSource("flow-stations", {
-    type: "geojson",
-    data: { type: "FeatureCollection", features: [] },
-  });
-  map.addLayer({
-    id: "flow-stations-halo",
-    type: "circle",
-    source: "flow-stations",
-    paint: {
-      "circle-radius": 10,
-      "circle-color": "#1565c0",
-      "circle-opacity": 0.15,
-    },
-  });
-  map.addLayer({
-    id: "flow-stations",
-    type: "circle",
-    source: "flow-stations",
-    paint: {
-      "circle-radius": 6,
-      "circle-color": [
-        "case",
-        [">", ["coalesce", ["get", "flow_cfs"], 0], 0], "#FFF",
-        "#fff",
-      ],
-      "circle-opacity": 0.95,
-      "circle-stroke-width": 2,
-      "circle-stroke-color": "#1565c0",
-    },
-  });
-
-  // Numbered station circles for the hovered watershed — rendered above all other layers
-  map.addSource("watershed-stations", {
-    type: "geojson",
-    data: { type: "FeatureCollection", features: [] },
-  });
-  map.addLayer({
-    id: "watershed-stations-circle",
-    type: "circle",
-    source: "watershed-stations",
-    paint: {
-      "circle-radius": 11,
-      "circle-color": "#fff",
-      "circle-stroke-width": 2,
-      "circle-stroke-color": "#1565c0",
-    },
-  });
-  map.addLayer({
-    id: "watershed-stations-label",
-    type: "symbol",
-    source: "watershed-stations",
-    layout: {
-      "text-field": ["to-string", ["get", "station_index"]],
-      "text-size": 10,
-      "text-font": ["Noto Sans Regular"],
-      "text-allow-overlap": true,
-      "text-ignore-placement": true,
-    },
-    paint: { "text-color": "#1565c0" },
-  });
-
-  // Pulsing ring for stats-panel row hover — rendered on top of everything
-  map.addSource("station-bounce", {
-    type: "geojson",
-    data: { type: "FeatureCollection", features: [] },
-  });
-  map.addLayer({
-    id: "station-bounce",
-    type: "circle",
-    source: "station-bounce",
-    paint: {
-      "circle-radius":         11,
-      "circle-color":          "transparent",
-      "circle-stroke-width":   3,
-      "circle-stroke-color":   "#1565c0",
-      "circle-stroke-opacity": 0,
-    },
-  });
-}
-
-// ── SDN flow — direct PMTiles fetch, bypassing MapLibre's MVT worker ─────────
-// MapLibre's worker throws on this file's coordinates; we decode tiles ourselves
-// using tile-local integers (always valid, never null) and convert to Mercator.
-
-let _sdnPMTiles = null;
-let _sdnPMHeader = null;
-
-async function loadSdnDirect() {
-  if (!map.getSource("sdn-arrows")) return;
-  try {
-    if (!_sdnPMTiles) {
-      _sdnPMTiles = new pmtiles.PMTiles("./data/sdn_flow_arrowss-v2.pmtiles");
-      _sdnPMHeader = await _sdnPMTiles.getHeader();
-    }
-    const zoom     = Math.min(14, Math.max(0, Math.floor(map.getZoom())));
-    const bounds   = map.getBounds();
-    const tiles    = sdnTileRange(bounds, zoom);
-    const features = [];
-    await Promise.all(tiles.map(([z, tx, ty]) => sdnFetchTile(z, tx, ty, features)));
-    if (map.getSource("sdn-arrows"))
-      map.getSource("sdn-arrows").setData({ type: "FeatureCollection", features });
-  } catch (e) {
-    console.warn("[SDN] loadSdnDirect error:", e);
-  }
-}
-
-function sdnTileRange(bounds, z) {
-  const n = Math.pow(2, z);
-  const clamp = (v) => Math.min(Math.max(v, 0), n - 1);
-  const toTile = (lng, lat) => {
-    const tx = Math.floor((lng + 180) / 360 * n);
-    const lr = lat * Math.PI / 180;
-    const ty = Math.floor((1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n);
-    return [clamp(tx), clamp(ty)];
-  };
-  const [x0, y0] = toTile(bounds.getWest(),  bounds.getNorth());
-  const [x1, y1] = toTile(bounds.getEast(),  bounds.getSouth());
-  const out = [];
-  for (let x = x0; x <= x1; x++)
-    for (let y = y0; y <= y1; y++)
-      out.push([z, x, y]);
-  return out;
-}
-
-async function sdnFetchTile(z, tx, ty, features) {
-  try {
-    const r = await _sdnPMTiles.getZxy(z, tx, ty);
-    if (!r?.data) return;
-    const data = await sdnDecompress(r.data, _sdnPMHeader.tile_compression);
-    sdnExtract(new Uint8Array(data), tx, ty, z, features);
-  } catch (e) { /* skip bad tiles */ }
-}
-
-async function sdnDecompress(data, compression) {
-  // 1 = None, 2 = Gzip (PMTiles Compression enum)
-  if (!compression || compression === 1) return data;
-  if (compression === 2) {
-    const ds = new DecompressionStream("gzip");
-    const writer = ds.writable.getWriter();
-    writer.write(new Uint8Array(data));
-    writer.close();
-    return new Response(ds.readable).arrayBuffer();
-  }
-  return data;
-}
-
-function sdnExtract(bytes, tileX, tileY, z, out) {
-  const pbf    = new Pbf(bytes);
-  const parsed = { layer: null };
-  pbf.readFields(sdnReadTile, parsed);
-  if (!parsed.layer) return;
-  const { features, extent } = parsed.layer;
-  const scale = 1 / (Math.pow(2, z) * extent);
-  for (const f of features) {
-    if (f.type !== 2) continue; // 2 = LINESTRING
-    const lines = sdnDecodeGeom(f.geometry);
-    for (const line of lines) {
-      if (line.length < 2) continue;
-      const coords = line.map(([px, py]) => {
-        const mx = (tileX * extent + px) * scale;
-        const my = (tileY * extent + py) * scale;
-        return [mx * 360 - 180,
-                Math.atan(Math.sinh((1 - 2 * my) * Math.PI)) * 180 / Math.PI];
-      });
-      out.push({ type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: {} });
-    }
-  }
-}
-
-function sdnReadTile(tag, tile, pbf) {
-  if (tag === 3) {
-    const layer = pbf.readMessage(sdnReadLayer, { name: "", features: [], extent: 4096 });
-    if (layer.name === "sdn_flow_arrows") tile.layer = layer;
-  }
-}
-function sdnReadLayer(tag, layer, pbf) {
-  if      (tag === 1) layer.name = pbf.readString();
-  else if (tag === 2) layer.features.push(pbf.readMessage(sdnReadFeature, { type: 0, geometry: null }));
-  else if (tag === 5) layer.extent = pbf.readVarint();
-}
-function sdnReadFeature(tag, feat, pbf) {
-  if      (tag === 3) feat.type     = pbf.readVarint();
-  else if (tag === 4) feat.geometry = pbf.readPackedVarint([]);
-}
-
-function sdnDecodeGeom(geometry) {
-  const lines = [];
-  let line = null, x = 0, y = 0, i = 0;
-  while (i < geometry.length) {
-    const cmd = geometry[i] & 7, count = geometry[i++] >> 3;
-    for (let j = 0; j < count; j++) {
-      if (cmd === 1 || cmd === 2) {
-        const dx = geometry[i++]; x += (dx >> 1) ^ (-(dx & 1));
-        const dy = geometry[i++]; y += (dy >> 1) ^ (-(dy & 1));
-        if (cmd === 1) { line = [[x, y]]; lines.push(line); }
-        else if (line) line.push([x, y]);
-      }
-      // cmd 7 = ClosePath: no extra data
-    }
-  }
-  return lines;
-}
-
-map.on("moveend", () => {
-  if (activeMode !== "streets" || !map.getSource("sdn-arrows")) return;
-  clearTimeout(_sdnDebounce);
-  _sdnDebounce = setTimeout(loadSdnDirect, 200);
-});
 
 // ── Event listeners (registered once after first load) ───────
 
 map.on("load", () => {
   map.on("click",      "flow-stations", onFlowStationClick);
-  map.on("mouseenter", "flow-stations", () => { map.getCanvas().style.cursor = "pointer"; });
-  map.on("mouseleave", "flow-stations", () => { map.getCanvas().style.cursor = ""; });
+  map.on("mouseenter", "flow-stations", (e) => {
+    map.getCanvas().style.cursor = "pointer";
+    if (e.features.length) startBounce(e.features[0].geometry.coordinates);
+  });
+  map.on("mouseleave", "flow-stations", () => {
+    map.getCanvas().style.cursor = "";
+    if (_selectedStationCoords) startBounce(_selectedStationCoords);
+    else stopBounce();
+  });
 
   // Stats-panel row hover → bounce the corresponding map marker
-  const statsPanel = document.getElementById("stats-panel");
+  const statsPanel = document.getElementById("stats-content");
   statsPanel.addEventListener("mouseover", (e) => {
     let row = e.target.closest("tr[data-lng]");
     if (!row) {
@@ -1106,7 +671,10 @@ map.on("load", () => {
     if (!row) return;
     startBounce([parseFloat(row.dataset.lng), parseFloat(row.dataset.lat)]);
   });
-  statsPanel.addEventListener("mouseleave", () => stopBounce());
+  statsPanel.addEventListener("mouseleave", () => {
+    if (_selectedStationCoords) startBounce(_selectedStationCoords);
+    else stopBounce();
+  });
 
   statsPanel.addEventListener("click", (e) => {
     let row = e.target.closest("tr[data-lng]");
@@ -1118,7 +686,7 @@ map.on("load", () => {
     const coords = [parseFloat(row.dataset.lng), parseFloat(row.dataset.lat)];
     map.flyTo({ center: coords, zoom: 11, duration: 900 });
     const feature = _flowStationsData?.features.find(f => f.properties.id === row.dataset.id);
-    if (feature) showStationPopup(feature.properties, coords);
+    if (feature) showStationPanel(feature.properties);
   });
 
   // Hover — visual highlight only, stats panel unchanged
@@ -1140,6 +708,7 @@ map.on("load", () => {
 
   // Click — select watershed and filter stats panel
   map.on("click", "watershed-fill", (e) => {
+    if (map.queryRenderedFeatures(e.point, { layers: ["flow-stations"] }).length) return;
     if (!e.features.length) return;
     const clickedId = e.features[0].id;
 
@@ -1178,6 +747,7 @@ map.on("load", () => {
 
   // Click outside the selected watershed → deselect
   map.on("click", (e) => {
+    if (map.queryRenderedFeatures(e.point, { layers: ["flow-stations"] }).length) return;
     if (_selectedWatershedId === null) return;
 
     // Fast path: rendered watershed polygon is directly under the click
@@ -1208,4 +778,6 @@ map.on("style.load", () => {
   loadNoaaStations();
   loadWatershed();
   loadAll();
+  loadGenasysAlerts();
+  if (activeMode === "streets") fetchRadarTimestamp();
 });
